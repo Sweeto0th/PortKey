@@ -838,7 +838,7 @@
       : "";
     return `
       <div class="tools-crest" style="${crestStyle}">
-        <b>Canon Events Story Porter</b>
+        <b>Portkey</b>
         <span>Unified Multi-Platform Engine &bull; v${esc(CP.VERSION || "1.9.0")}</span>
       </div>
       <div class="card">
@@ -891,13 +891,13 @@
     const logoImg = assets.logo ? `<img class="logo" src="${assets.logo}" alt="CE">` : `<span class="pdot" style="background:${plat.color}"></span>`;
 
     if (!ui.open) {
-      root.innerHTML = `${buildStyle()}<button class="fab" data-a="open-panel" title="Open Canon Events Story Porter">${logoImg}<span>${esc(plat.badge)}</span></button>`;
+      root.innerHTML = `${buildStyle()}<button class="fab" data-a="open-panel" title="Open Portkey">${logoImg}<span>${esc(plat.badge)}</span></button>`;
       applyPos();
       return;
     }
 
     if (ui.min) {
-      root.innerHTML = `${buildStyle()}<div class="pill" data-drag="1">${logoImg}<b>Story Porter</b><span class="pbadge" style="border-color:${plat.color}">${esc(plat.badge)}</span><button class="icon" data-a="open-sp" title="Open Side Panel">◧</button><button class="icon" data-a="min" title="Expand">▢</button></div>`;
+      root.innerHTML = `${buildStyle()}<div class="pill" data-drag="1">${logoImg}<b>Portkey</b><span class="pbadge" style="border-color:${plat.color}">${esc(plat.badge)}</span><button class="icon" data-a="open-sp" title="Open Side Panel">◧</button><button class="icon" data-a="min" title="Expand">▢</button></div>`;
       applyPos();
       return;
     }
@@ -925,7 +925,7 @@
       <div class="panel">
         <div class="hdr" data-drag="1" style="${heroStyle}">
           ${logoImg}
-          <div class="htxt"><div class="htitle"><b>Canon Events</b><span class="ver">v${esc(CP.VERSION || "1.9.0")}</span></div><span>Story Porter &bull; ${esc(plat.name)}</span></div>
+          <div class="htxt"><div class="htitle"><b>Portkey</b><span class="ver">v${esc(CP.VERSION || "1.9.0")}</span></div><span>Story Porter &bull; ${esc(plat.name)}</span></div>
           <span class="pbadge" style="border-color:${plat.color}">${esc(plat.badge)}</span>
           <button class="icon" data-a="open-sp" title="Dock in Side Panel">◧</button>
           <button class="icon" data-a="min" title="Minimize">–</button>

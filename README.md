@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="assets/logo.png" alt="Canon Events Story Porter" width="96" />
+  <img src="assets/logo.png" alt="Portkey" width="96" />
 </p>
 
-<h1 align="center">Canon Events Story Porter</h1>
+<h1 align="center">Portkey</h1>
 
 <p align="center">
-  <strong>Bidirectional, multi-platform Chrome &amp; Edge (Manifest V3) extension to Extract and Import interactive AI stories (text + images) across platforms.</strong>
+  <strong>Instantly transport your interactive AI stories (text + images) across platforms — bidirectional Chrome &amp; Edge (Manifest V3) extension.</strong>
 </p>
 
 <p align="center">
@@ -19,11 +19,11 @@
 
 ---
 
-> **Safety Guarantee:** Canon Events Story Porter **never** auto-clicks `Save`, `Publish`, or `Submit` on any platform. Visibility, content ratings, and publishing always remain under your manual control.
+> **Safety Guarantee:** Portkey **never** auto-clicks `Save`, `Publish`, or `Submit` on any platform. Visibility, content ratings, and publishing always remain under your manual control.
 
 ## Overview
 
-**Canon Events Story Porter** lets AI story creators move interactive stories—including character sheets, keyword notes, opening scenarios, slash commands, stats, and images—between platforms using a single lossless `.json` / `.zip` package (`canon_story_package_v2`), with automatic per-platform optimization (`core/optimizer.js`).
+**Portkey** lets AI story creators move interactive stories—including character sheets, keyword notes, opening scenarios, slash commands, stats, and images—between platforms using a single lossless `.json` / `.zip` package (`canon_story_package_v2`), with automatic per-platform optimization (`core/optimizer.js`).
 
 ### Credits & Community
 
@@ -40,7 +40,7 @@
 | **EKA** | `eka.chat` | State engine: whole story in one press (scenarios, notes, commands merged; publish fields except Visibility / 18+) + typing fallback | Native 6-step + Fallback | Title Image (Profile image → Image settings), Media to Image Board (`Character_mood.webp`) | Over-limit fields are skipped & listed. Visibility, 18+ toggle, and Save draft stay yours. |
 | **KAGESEKAI** | `kagesekai.ai` | Native resumable (`KIMP_ENGINE`) + per-step Fill (`Story`, `Casts`, `Media`, `Picker`, `Publish`) | Native | Yes | Auto-lowercases `{{user}}`, 30-word character summary clamp, external URL check. See [KAGESEKAI guide](platforms/kagesekai/README.md). |
 | **ISEKAI ZERO** | `isekaizero.ai`, `isekaizero.com`, `isekai.world` | KAGESEKAI engine + per-step Fill (same storyline editor) | Native (KAGE extractor) | Yes | No Secret Mode on IZ. Content Rating reads `izRating` (`SFW` / `M17` / `+18`) from `kage.json`, otherwise left for you. |
-| **WAKU** | `playwaku.app` | Unified WAKU state engine (all fields in one press + per-section Fill: `Basic`, `Prompt`, `Starts`, `Notes`, `Characters`, `Stats & Commands`) | Native (`WAKU Extractor`) | Portraits, scene images, cover | Supports Canon v2 `.json`/`.zip` and native WAKU `.md`/`.zip` archives. See [WAKU guide](platforms/waku/README.md). |
+| **WAKU** | `playwaku.app` | Unified WAKU state engine (all fields in one press + per-section Fill: `Basic`, `Prompt`, `Starts`, `Notes`, `Characters`, `Stats & Commands`) | Native (`WAKU Extractor`) | Portraits, scene images, cover | Supports universal `.json`/`.zip` and native WAKU `.md`/`.zip` archives. See [WAKU guide](platforms/waku/README.md). |
 
 ---
 
@@ -62,7 +62,7 @@
 3. Enable **Developer mode** (top-right toggle).
 4. Click **Load unpacked** and select the root folder containing `manifest.json`.
 5. Refresh (**F5**) any already-open story creator tab.
-6. Click the **Canon Events** icon in your browser toolbar → **Open Side Panel** (or use the floating panel at the bottom-right of supported sites).
+6. Click the **Portkey** icon in your browser toolbar → **Open Side Panel** (or use the floating panel at the bottom-right of supported sites).
 
 ---
 
@@ -112,7 +112,7 @@
 
 ## Privacy & Permissions
 
-Canon Events Story Porter runs **100% locally in your browser**:
+Portkey runs **100% locally in your browser**:
 - **No external servers, no analytics, no telemetry.**
 - Story data and images stay in your browser's local storage / IndexedDB and exported files.
 - `activeTab`, `tabs`, `sidePanel`, `storage`: used to detect the active creator tab, open the Side Panel, and persist your loaded story queue locally.

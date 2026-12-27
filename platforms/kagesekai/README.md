@@ -1,4 +1,4 @@
-# Canon Events — KAGESEKAI importer
+# Portkey — KAGESEKAI importer
 
 A Chrome extension that fills the KAGESEKAI storyline builder from one .zip:
 story fields, characters, character images (with Hidden), backgrounds, cover,

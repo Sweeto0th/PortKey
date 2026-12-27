@@ -1,6 +1,6 @@
-# Contributing to Canon Events Story Porter
+# Contributing to Portkey
 
-Thank you for your interest in improving **Canon Events Story Porter**!
+Thank you for your interest in improving **Portkey**!
 
 This plugin was designed in collaboration with **Nicu**, another AI creator. If you want to discuss ideas, share platform quirks, or ask questions before opening a PR, feel free to join the Discord server:
 
@@ -22,7 +22,7 @@ Story creator platforms update their editors frequently. If an import or extract
 No build step is required—this is a pure Manifest V3 JavaScript extension:
 
 1. Edit the files in `core/`, `platforms/`, `sidepanel/`, or `popup/`.
-2. Open `chrome://extensions` and click the **Reload** icon on **Canon Events Story Porter**.
+2. Open `chrome://extensions` and click the **Reload** icon on **Portkey**.
 3. Refresh (**F5**) the target platform tab to test your changes.
 
 ## Hard Safety Rule

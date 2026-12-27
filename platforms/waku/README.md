@@ -1,4 +1,4 @@
-# WAKU importer (Canon Events)
+# WAKU importer (Portkey)
 
 Fills the WAKU story editor (web.playwaku.app) from one .zip. It writes straight
 into the editor's own story data, so all text fields land in one press, then it

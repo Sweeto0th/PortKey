@@ -555,13 +555,13 @@
     if (!root) return;
     const st = getState(), d = data;
     const logs = (st.log || []).slice(-80).reverse();
-    if (st.min) { root.innerHTML = STYLE + `<div class="pill h"><b>Canon Events · WAKU</b><span class="muted">${d ? esc(d.fields.title || '') : 'no story'}</span><button class="icon" data-a="min">▢</button></div>`; clampPos(); requestAnimationFrame(clampPos); return; }
+    if (st.min) { root.innerHTML = STYLE + `<div class="pill h"><b>Portkey · WAKU</b><span class="muted">${d ? esc(d.fields.title || '') : 'no story'}</span><button class="icon" data-a="min">▢</button></div>`; clampPos(); requestAnimationFrame(clampPos); return; }
     const ready = !!editor();
     const probs = problems();
     const dis = !d || busy ? 'disabled' : '';
     root.innerHTML = STYLE + `
 <div class="p">
-  <div class="h"><b>Canon Events</b><span class="muted small">WAKU</span><button class="icon" data-a="min" title="Minimise">–</button></div>
+  <div class="h"><b>Portkey</b><span class="muted small">WAKU</span><button class="icon" data-a="min" title="Minimise">–</button></div>
   <div class="b">
     <details class="sec1" ${d ? '' : 'open'}>
       <summary class="sh"><span class="num">${d ? '✓' : '1'}</span>Load your story${d ? '<span class="muted sumx">' + esc(d.fields.title || '') + '</span>' : ''}</summary>

@@ -713,7 +713,7 @@
 
     if (st.min) {
       root.innerHTML = STYLE + `<div class="pill h" title="Drag to move">
-        <span class="dot ${statusCls}"></span><b>Canon Events · KAGE</b>
+        <span class="dot ${statusCls}"></span><b>Portkey · KAGE</b>
         <span class="muted">${esc(status)}${inRun && st.step === 'chars' ? ' · ' + ci + '/' + n : ''}</span>
         <button class="icon" data-a="min" title="Expand">▢</button></div>`;
       clampPos();
@@ -755,7 +755,7 @@
     root.innerHTML = STYLE + `
 <div class="p">
   <div class="h" title="Drag to move">
-    <span class="dot ${statusCls}"></span><b>Canon Events</b><span class="muted small">KAGE importer</span><span class="chip ${statusCls}">${esc(status)}</span>
+    <span class="dot ${statusCls}"></span><b>Portkey</b><span class="muted small">KAGE importer</span><span class="chip ${statusCls}">${esc(status)}</span>
     <button class="icon" data-a="min" title="Minimise">–</button>
   </div>
   <div class="b">
@@ -943,7 +943,7 @@ select{font:inherit;background:#161227;color:#f8f6ff;border:1px solid rgba(168,8
     z.file('story/UPLOAD/02_bob/1_profile/README.txt', 'Same layout for every character, numbered in Casts order.');
     z.file('story/UPLOAD/03_backgrounds/README.txt', 'Backgrounds, 1080x1920: "Cafe, night - small cafe, warm lights.webp".');
     z.file('story/UPLOAD/04_illustrations/README.txt', 'Optional illustrations.');
-    z.file('story/README.txt', 'Zip this folder and load the .zip in Canon Events (KAGE importer).\nFolders starting with _ are ignored (e.g. _hold).\nCharacter folders match by name (01_alice = Alice) or by number in Casts order.\n');
+    z.file('story/README.txt', 'Zip this folder and load the .zip in Portkey (KAGE importer).\nFolders starting with _ are ignored (e.g. _hold).\nCharacter folders match by name (01_alice = Alice) or by number in Casts order.\n');
     const blob = await z.generateAsync({ type: 'blob' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'kage-importer-template.zip';
     document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
