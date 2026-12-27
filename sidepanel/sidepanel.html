@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Canon Events Story Porter — Side Panel</title>
+  <style>
+    :root {
+      --bg: #0b0914;
+      --bg-2: #0f0c1b;
+      --card: #131021;
+      --card-2: #1a152e;
+      --border: rgba(168, 85, 247, 0.24);
+      --border-soft: rgba(168, 85, 247, 0.14);
+      --accent: #8b5cf6;
+      --accent-2: #a855f7;
+      --text: #f8f6ff;
+      --body: #d6cfeb;
+      --muted: #9f95bf;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --err: #f87171;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; background: var(--bg); color: var(--text); font: 12.5px/1.45 "Inter", "Segoe UI", system-ui, -apple-system, sans-serif; }
+    body { display: flex; flex-direction: column; overflow: hidden; }
+
+    /* Custom Obsidian Arcane scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(168, 85, 247, 0.3); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(168, 85, 247, 0.56); }
+
+    .hero {
+      position: relative;
+      padding: 13px 14px 11px;
+      background:
+        linear-gradient(90deg, rgba(11, 9, 20, 0.94) 0%, rgba(19, 14, 34, 0.72) 60%, rgba(19, 14, 34, 0.42) 100%),
+        url("../assets/hero_bg.webp") center/cover no-repeat,
+        #130f22;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .logo {
+      width: 36px; height: 36px; border-radius: 10px;
+      border: 1px solid rgba(168, 85, 247, 0.55);
+      box-shadow: 0 0 18px rgba(139, 92, 246, 0.38);
+      object-fit: cover; flex-shrink: 0;
+    }
+    .htxt { flex: 1; min-width: 0; }
+    .htitle { display: flex; align-items: center; gap: 6px; }
+    .htitle b { font-size: 14.5px; font-weight: 800; letter-spacing: -0.01em; }
+    .ver {
+      font-size: 9.5px; font-weight: 800; color: #e9d5ff;
+      background: rgba(139, 92, 246, 0.22); border: 1px solid rgba(168, 85, 247, 0.38);
+      padding: 1px 6px; border-radius: 999px; letter-spacing: 0.02em;
+    }
+    .htxt .status { font-size: 10.5px; color: var(--body); display: flex; align-items: center; gap: 5px; margin-top: 1px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px rgba(52, 211, 153, 0.7); display: inline-block; }
+    .dot.off { background: var(--warn); box-shadow: none; }
+    .hbtns { display: flex; gap: 5px; }
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #ebe5ff; border-radius: 8px;
+      padding: 4px 8px; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .icon-btn:hover { background: rgba(139, 92, 246, 0.25); }
+
+    .tabs {
+      display: grid; grid-template-columns: 1fr 1fr 1fr;
+      background: var(--bg-2); border-bottom: 1px solid var(--border-soft);
+      flex-shrink: 0;
+    }
+    .tab {
+      background: transparent; border: 0; color: var(--muted);
+      padding: 9px 6px; font: inherit; font-weight: 700; font-size: 12px;
+      cursor: pointer; border-bottom: 2px solid transparent; transition: color .15s, background .15s;
+    }
+    .tab:hover { color: #ede8ff; }
+    .tab.on { color: #fff; border-bottom-color: var(--accent-2); background: rgba(139, 92, 246, 0.12); }
+
+    .scroll {
+      flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px;
+      background:
+        linear-gradient(180deg, rgba(11, 9, 20, 0.25) 0%, rgba(11, 9, 20, 0.5) 100%),
+        url("../assets/sidebar_bg.jpg") center/cover no-repeat fixed,
+        var(--bg);
+    }
+    .pane { display: none; flex-direction: column; gap: 10px; }
+    .pane.on { display: flex; }
+
+    @keyframes portalFloat {
+      0%, 100% { transform: translateY(0px); box-shadow: 0 10px 26px rgba(139, 92, 246, 0.36); }
+      50% { transform: translateY(-3px); box-shadow: 0 14px 32px rgba(168, 85, 247, 0.55); }
+    }
+
+    .offline {
+      background: rgba(251, 191, 36, 0.09);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: 10px; padding: 10px 11px;
+      font-size: 11.5px; color: #fde68a; display: none;
+    }
+    .offline.show { display: block; }
+
+    .drop {
+      position: relative;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 9px; text-align: center; padding: 26px 18px; min-height: 192px;
+      border: 2px dashed rgba(168, 85, 247, 0.58); border-radius: 16px;
+      background:
+        linear-gradient(180deg, rgba(11, 9, 20, 0.34) 0%, rgba(19, 14, 34, 0.68) 100%),
+        url("../assets/drop_portal_banner.jpg") center/cover no-repeat,
+        #130f22;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), 0 0 22px rgba(139, 92, 246, 0.16) inset;
+      cursor: pointer; transition: border-color .18s, transform .15s, background .18s, box-shadow .18s;
+    }
+    .drop.compact {
+      flex-direction: row; justify-content: flex-start; text-align: left;
+      padding: 10px 13px; min-height: 54px; border-radius: 12px; gap: 10px;
+      background:
+        linear-gradient(90deg, rgba(19, 14, 34, 0.72) 0%, rgba(19, 14, 34, 0.5) 100%),
+        url("../assets/drop_portal_banner.jpg") center/cover no-repeat,
+        #130f22;
+    }
+    .drop.compact img {
+      display: block; width: 34px; height: 34px; border-radius: 9px;
+      animation: none; flex-shrink: 0;
+      box-shadow: 0 0 14px rgba(168, 85, 247, 0.48);
+    }
+    .drop.compact span.drop-sub { display: none; }
+    .drop:hover, .drop.over {
+      border-color: #d8b4fe; transform: translateY(-1px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 30px rgba(168, 85, 247, 0.34) inset;
+    }
+    .drop img {
+      width: 74px; height: 74px; border-radius: 16px;
+      border: 1.5px solid rgba(192, 132, 252, 0.55);
+      box-shadow: 0 10px 26px rgba(139, 92, 246, 0.42);
+      object-fit: cover;
+      animation: portalFloat 3.4s ease-in-out infinite;
+    }
+    .drop b { font-size: 13.5px; color: #fff; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.85); }
+    .drop span { font-size: 11.5px; color: #d6cfeb; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85); }
+
+    .card { background: rgba(19, 16, 33, 0.84); backdrop-filter: blur(8px); border: 1px solid var(--border-soft); border-radius: 12px; padding: 11px; }
+    .ai-hdr { display: flex; align-items: center; gap: 10px; }
+    .ai-icon { width: 44px; height: 44px; border-radius: 11px; border: 1px solid rgba(168, 85, 247, 0.48); box-shadow: 0 0 16px rgba(139, 92, 246, 0.35); object-fit: cover; flex-shrink: 0; }
+    .story-card { display: flex; gap: 11px; align-items: flex-start; }
+    .cov { width: 58px; height: 84px; border-radius: 9px; object-fit: cover; border: 1px solid rgba(168, 85, 247, 0.4); flex-shrink: 0; background: #08060f; }
+    .sinfo { flex: 1; min-width: 0; }
+    .ctitle { font-size: 13.5px; font-weight: 800; color: #fff; margin-bottom: 2px; word-break: break-word; }
+    .cmeta { font-size: 11px; color: var(--muted); }
+    .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
+    .chips span { background: rgba(139, 92, 246, 0.13); border: 1px solid rgba(168, 85, 247, 0.26); border-radius: 999px; padding: 2px 8px; font-size: 10.5px; font-weight: 600; color: #efe8ff; }
+
+    .empty-codex {
+      display: flex; flex-direction: column; align-items: center; text-align: center;
+      gap: 9px; padding: 20px 14px;
+      background: radial-gradient(circle at 50% 0%, rgba(139, 92, 246, 0.16), rgba(19, 16, 33, 0.96));
+      border: 1px solid var(--border); border-radius: 14px;
+    }
+    .empty-codex img {
+      width: 116px; height: 116px; border-radius: 16px;
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      box-shadow: 0 10px 30px rgba(139, 92, 246, 0.25);
+      object-fit: cover;
+    }
+    .empty-codex b { font-size: 13.5px; color: #fff; }
+    .step-pill {
+      font-size: 10.5px; font-weight: 700; color: #ddd6fe;
+      background: rgba(139, 92, 246, 0.16); border: 1px solid rgba(168, 85, 247, 0.32);
+      border-radius: 999px; padding: 3px 10px;
+    }
+
+    .tools-crest {
+      height: 70px; border-radius: 12px;
+      border: 1px solid var(--border);
+      background:
+        linear-gradient(90deg, rgba(11, 9, 20, 0.85) 0%, rgba(19, 14, 34, 0.38) 50%, rgba(11, 9, 20, 0.85) 100%),
+        url("../assets/tools_crest.webp") center/cover no-repeat,
+        #130f22;
+      display: flex; align-items: center; justify-content: center; flex-direction: column;
+      text-align: center; gap: 2px;
+    }
+    .tools-crest b { font-size: 12.5px; letter-spacing: 0.04em; text-transform: uppercase; color: #f5f3ff; }
+    .tools-crest span { font-size: 10.5px; color: #c4b5fd; }
+
+    .row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .lbl { font-size: 11px; font-weight: 700; color: #b5a9d4; min-width: 46px; }
+    select, textarea {
+      font: inherit; background: #161227; color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 6px 8px; font-size: 11.5px; flex: 1; outline: none;
+    }
+    textarea { width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
+    select:focus, textarea:focus { border-color: var(--accent-2); }
+
+    button {
+      font: inherit; border: 0; border-radius: 9px;
+      padding: 8px 12px; cursor: pointer; font-weight: 700; font-size: 12px; color: #fff;
+      transition: filter .12s, background .12s, transform .12s, border-color .12s;
+    }
+    button:disabled { opacity: 0.38; cursor: default; }
+    .pri { background: linear-gradient(95deg, #7c3aed, #a855f7); box-shadow: 0 4px 16px rgba(139, 92, 246, 0.34); flex: 1; }
+    .pri:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+    .sec { background: var(--card-2); border: 1px solid var(--border); color: var(--text); }
+    .sec:hover:not(:disabled) { background: #261e43; border-color: rgba(168, 85, 247, 0.45); }
+    .danger:hover:not(:disabled) { border-color: rgba(248, 113, 113, 0.65); color: #fecaca; background: rgba(220, 38, 38, 0.14); }
+    .danger.armed { background: #dc2626 !important; border-color: #f87171 !important; color: #fff !important; }
+    .next-hi { border-color: rgba(52, 211, 153, 0.75) !important; background: rgba(16, 185, 129, 0.2) !important; color: #ecfdf5 !important; box-shadow: 0 0 14px rgba(16, 185, 129, 0.35); }
+    .stop { background: #dc2626; }
+    .sm { padding: 6px 9px; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .badge { margin-left: auto; font-size: 10.5px; font-weight: 700; color: #e9d5ff; background: rgba(139, 92, 246, 0.18); border: 1px solid var(--border); padding: 2px 9px; border-radius: 999px; }
+
+    .chk { display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--body); cursor: pointer; user-select: none; }
+    .chk.dim { opacity: 0.42; cursor: not-allowed; }
+    .chk input { accent-color: #9333ea; }
+
+    .kbox { border: 1px solid var(--border); border-radius: 10px; background: #100d1c; padding: 8px 10px; }
+    .kbox summary { cursor: pointer; font-size: 11.5px; font-weight: 700; color: #f0eaff; list-style-position: inside; }
+    .klist { max-height: 190px; overflow-y: auto; margin-top: 7px; display: flex; flex-direction: column; gap: 4px; }
+    .krow { display: flex; align-items: center; justify-content: space-between; gap: 5px; background: #19142b; border: 1px solid rgba(168, 85, 247, 0.14); border-radius: 7px; padding: 4px 7px; font-size: 10.5px; }
+    .krow.dim { opacity: 0.55; }
+    .kt { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .kps { display: flex; gap: 3px; flex-shrink: 0; }
+    .kp { padding: 2px 6px; font-size: 9.5px; border-radius: 5px; border: 1px solid rgba(168, 85, 247, 0.34); background: #0f0c1a; color: #b9aed9; font-weight: 700; cursor: pointer; }
+    .kp.on { background: #8b5cf6; border-color: #a855f7; color: #fff; }
+    .kp.on.all { background: #0d9488; border-color: #14b8a6; }
+
+    .links { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .links a {
+      text-decoration: none; color: var(--body); background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-soft); border-radius: 8px; padding: 7px 9px;
+      font-size: 11.5px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    }
+    .links a:hover { border-color: var(--accent-2); color: #fff; background: rgba(139, 92, 246, 0.12); }
+    .links a.active { border-color: rgba(52, 211, 153, 0.55); background: rgba(16, 185, 129, 0.1); color: #ecfdf5; }
+    .apill { font-size: 9px; font-weight: 800; color: #6ee7b7; background: rgba(16, 185, 129, 0.18); border: 1px solid rgba(52, 211, 153, 0.45); padding: 1px 6px; border-radius: 999px; letter-spacing: 0.04em; }
+
+    .url { font-size: 10.5px; color: #ddd6fe; word-break: break-all; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .insp { max-height: 210px; overflow: auto; background: #07060d; border: 1px solid var(--border-soft); border-radius: 8px; padding: 8px; font-size: 10px; color: #e2d9fa; white-space: pre-wrap; }
+
+    .sticky-bar {
+      display: flex; flex-direction: column; gap: 6px;
+      border-top: 1px solid var(--border-soft);
+      background: rgba(15, 12, 27, 0.96);
+      padding: 9px 12px;
+      flex-shrink: 0;
+    }
+    .guided-hint {
+      font-size: 10.5px; line-height: 1.35; color: #fde68a;
+      background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: 8px; padding: 6px 9px; display: none;
+    }
+    .guided-hint.show { display: block; }
+
+    .footer {
+      border-top: 1px solid var(--border-soft); background: var(--bg-2);
+      padding: 8px 12px 10px; flex-shrink: 0;
+    }
+    .bar { height: 5px; background: #1d1830; border-radius: 999px; overflow: hidden; margin-bottom: 6px; }
+    .bar div { height: 100%; background: linear-gradient(90deg, #7c3aed, #c084fc); transition: width .25s ease; }
+    .loghdr { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .logbox { flex: 1; min-width: 0; }
+    .logbox summary { cursor: pointer; font-size: 11px; color: var(--muted); font-weight: 600; }
+    .logs { max-height: 120px; overflow-y: auto; background: #07060d; border: 1px solid var(--border-soft); border-radius: 8px; padding: 6px; font-size: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin-top: 5px; }
+    .l { white-space: pre-wrap; padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,0.04); color: var(--body); }
+    .l.ok, .last.ok { color: #6ee7b7; }
+    .l.warn, .last.warn { color: #fcd34d; }
+    .l.err, .last.err { color: #fca5a5; }
+    .last { margin-top: 4px; font-size: 10.5px; color: #c7bce8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .link { background: none; border: 0; color: #c084fc; font-size: 10.5px; font-weight: 600; padding: 2px 4px; cursor: pointer; flex-shrink: 0; }
+    .link:hover { color: #e9d5ff; text-decoration: underline; }
+
+    .modal { position: fixed; inset: 0; background: rgba(6, 4, 12, 0.88); backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; padding: 14px; z-index: 50; }
+    .modal.open { display: flex; }
+    .mcard { background: #151126; border: 1px solid var(--border); border-radius: 12px; padding: 13px; width: 100%; display: flex; flex-direction: column; gap: 9px; }
+  </style>
+</head>
+<body>
+  <div class="hero">
+    <img class="logo" src="../assets/logo.png" alt="Canon Events">
+    <div class="htxt">
+      <div class="htitle"><b>Canon Events</b><span class="ver" id="hdr-ver">v1.9.0</span></div>
+      <span class="status"><span class="dot off" id="conn-dot"></span><span id="conn-label">Detecting tab&hellip;</span></span>
+    </div>
+    <div class="hbtns">
+      <button class="icon-btn" id="btn-refresh" title="Refresh connection">↻</button>
+      <button class="icon-btn" id="btn-float" title="Toggle Floating Panel">Float</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab on" data-tab="import">Import</button>
+    <button class="tab" data-tab="extract">Extract</button>
+    <button class="tab" data-tab="tools">Tools</button>
+  </div>
+
+  <div class="scroll">
+    <div class="offline" id="offline-banner">
+      Open a supported creator tab (<b>OOC.ai</b>, <b>KAGESEKAI</b>, <b>ISEKAI ZERO</b>, <b>WAKU</b>, or <b>EKA</b>) and press <b>F5</b> to connect.
+    </div>
+
+    <!-- IMPORT PANE -->
+    <div class="pane on" id="pane-import">
+      <label class="drop" id="drop-zone">
+        <img src="../assets/portal_drop.webp" alt="">
+        <b id="drop-title">Drop .json, .zip or .md story files</b>
+        <span class="drop-sub">Supports Canon v2, Markdown (.md), OOC, KAGE &amp; WAKU</span>
+        <input type="file" id="file-input" accept=".json,.zip,.md" multiple hidden>
+      </label>
+
+      <div class="row">
+        <button class="sec sm" id="btn-paste">Paste JSON</button>
+        <button class="sec sm" id="btn-clear">Clear Queue</button>
+        <span class="badge" id="queue-badge">0 / 0</span>
+      </div>
+
+      <div class="row" id="queue-nav" style="display:none;">
+        <button class="sec sm" id="btn-prev">◀</button>
+        <select id="queue-select"></select>
+        <button class="sec sm" id="btn-next">▶</button>
+      </div>
+
+      <div id="import-summary"></div>
+      <div id="platform-controls"></div>
+    </div>
+
+    <!-- EXTRACT PANE -->
+    <div class="pane" id="pane-extract">
+      <label class="chk">
+        <input type="checkbox" id="chk-include-images" checked>
+        Include images (cover / cast / scenes &rarr; ZIP)
+      </label>
+      <div class="row">
+        <button class="pri" id="btn-ext-all">Extract Full Story</button>
+        <button class="sec" id="btn-ext-cur">Step Only</button>
+      </div>
+      <div id="extract-summary"></div>
+    </div>
+
+    <!-- TOOLS PANE -->
+    <div class="pane" id="pane-tools">
+      <div class="tools-crest">
+        <b>Canon Events Story Porter</b>
+        <span id="tools-ver">Unified Multi-Platform Engine &bull; v1.9.0</span>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;gap:9px;">
+        <div class="ai-hdr">
+          <img class="ai-icon" src="../assets/ai_spark.png" alt="AI Converter">
+          <div>
+            <div class="cmeta" style="text-transform:uppercase;letter-spacing:.07em;font-weight:700;color:#efe9ff;margin-bottom:2px;">Template for AI</div>
+            <div class="cmeta">Give your AI the exact <b>canon_story_package_v2</b> structure to convert any story for import.</div>
+          </div>
+        </div>
+        <div class="grid2">
+          <button class="pri sm" id="btn-ai-md" title="Pure Markdown instruction file for any AI chat">Option 1: Spec (.md)</button>
+          <button class="sec sm" id="btn-template" title="Includes AI_CONVERTER.md, story.json example, and images/ folder">Option 2: Full Kit (.zip)</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="cmeta" style="margin-bottom:7px;text-transform:uppercase;letter-spacing:.07em;font-weight:700;">Supported Platforms</div>
+        <div class="links" id="platform-links">
+          <a href="https://ooc.ai" target="_blank" data-plat="ooc"><span>OOC.ai</span><span>&nearr;</span></a>
+          <a href="https://www.kagesekai.ai" target="_blank" data-plat="kagesekai"><span>KAGESEKAI</span><span>&nearr;</span></a>
+          <a href="https://www.isekaizero.ai" target="_blank" data-plat="isekaizero"><span>ISEKAI ZERO</span><span>&nearr;</span></a>
+          <a href="https://web.playwaku.app" target="_blank" data-plat="waku"><span>WAKU</span><span>&nearr;</span></a>
+          <a href="https://eka.chat" target="_blank" data-plat="eka" style="grid-column:span 2;"><span>EKA (eka.chat)</span><span>&nearr;</span></a>
+        </div>
+      </div>
+      <details class="kbox" id="diag-box">
+        <summary>Diagnostics &amp; Maintenance</summary>
+        <div style="display:flex;flex-direction:column;gap:7px;margin-top:8px;">
+          <div class="url" id="tools-url">--</div>
+          <div class="grid2">
+            <button class="sec sm" id="btn-inspect">Inspect Page DOM</button>
+            <button class="sec sm" id="btn-inspect-copy" disabled>Copy Report</button>
+          </div>
+          <pre class="insp" id="inspect-out" style="display:none;"></pre>
+          <button class="sec sm danger" id="btn-reset" style="width:100%;">Reset Cache</button>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <!-- STICKY IMPORT ACTION BAR -->
+  <div class="sticky-bar" id="sticky-import-bar">
+    <div class="guided-hint" id="guided-hint"></div>
+    <div class="row" style="flex-wrap:nowrap;">
+      <button class="pri" id="btn-fill-all" disabled>Auto-Fill All</button>
+      <button class="sec" id="btn-fill-cur" disabled>Fill Step</button>
+      <button class="stop" id="btn-stop" style="display:none;">Stop</button>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div class="bar"><div id="prog-fill" style="width:0%"></div></div>
+    <div class="loghdr">
+      <details class="logbox">
+        <summary id="log-sum">Activity Log (0)</summary>
+        <div class="logs" id="logs-list"></div>
+      </details>
+      <button class="link" id="btn-log-clear" title="Clear activity log">Clear</button>
+    </div>
+    <div class="last" id="last-log">Ready.</div>
+  </div>
+
+  <div class="modal" id="paste-modal">
+    <div class="mcard">
+      <b style="font-size:13px;">Paste Story JSON (Canon v2 or OOC v1)</b>
+      <textarea id="paste-ta" rows="8" placeholder='{"schema":"ooc_story_package_v1",...}'></textarea>
+      <div class="row">
+        <button class="pri sm" id="btn-paste-ok">Load Story</button>
+        <button class="sec sm" id="btn-paste-cancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="sidepanel.js"></script>
+</body>
+</html>

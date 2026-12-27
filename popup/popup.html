@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Canon Events Story Porter</title>
+  <style>
+    :root {
+      --bg: #0b0914;
+      --card: #131021;
+      --card-2: #19152b;
+      --border: rgba(168, 85, 247, 0.22);
+      --border-soft: rgba(168, 85, 247, 0.14);
+      --accent: #8b5cf6;
+      --accent-2: #a855f7;
+      --text: #f8f6ff;
+      --body: #d6cfeb;
+      --muted: #9f95bf;
+      --ok: #34d399;
+      --warn: #fbbf24;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 340px;
+      font: 12.5px/1.45 "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+    .hero {
+      position: relative;
+      padding: 14px 14px 12px;
+      background:
+        linear-gradient(90deg, rgba(11, 9, 20, 0.94) 0%, rgba(19, 14, 34, 0.72) 60%, rgba(19, 14, 34, 0.45) 100%),
+        url("../assets/hero_bg.webp") center/cover no-repeat,
+        #130f22;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid rgba(168, 85, 247, 0.5);
+      box-shadow: 0 0 16px rgba(139, 92, 246, 0.35);
+      flex-shrink: 0;
+      object-fit: cover;
+    }
+    .hdr-txt b {
+      display: block;
+      font-size: 14.5px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+    .hdr-txt span {
+      font-size: 11px;
+      color: var(--body);
+      opacity: 0.85;
+    }
+    .ver {
+      margin-left: auto;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(139, 92, 246, 0.18);
+      border: 1px solid rgba(168, 85, 247, 0.38);
+      color: #e9d5ff;
+    }
+    .wrap {
+      padding: 12px; display: flex; flex-direction: column; gap: 10px;
+      background:
+        linear-gradient(180deg, rgba(11, 9, 20, 0.3) 0%, rgba(11, 9, 20, 0.62) 100%),
+        url("../assets/sidebar_bg.jpg") center/cover no-repeat,
+        var(--bg);
+    }
+    .card {
+      background: rgba(19, 16, 33, 0.85);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 11px;
+    }
+    .plat-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+    .plat-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(139, 92, 246, 0.16);
+      border: 1px solid rgba(168, 85, 247, 0.4);
+      color: #f3e8ff;
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 8px rgba(52, 211, 153, 0.65);
+    }
+    .dot.off { background: var(--warn); box-shadow: none; }
+    .url {
+      font-size: 10.5px;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      margin-bottom: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .btn {
+      width: 100%;
+      border: 0;
+      border-radius: 9px;
+      padding: 9px 12px;
+      font: inherit;
+      font-weight: 700;
+      font-size: 12.5px;
+      color: #fff;
+      background: linear-gradient(95deg, #7c3aed, #a855f7);
+      box-shadow: 0 4px 16px rgba(139, 92, 246, 0.35);
+      cursor: pointer;
+      transition: transform 0.12s, filter 0.12s;
+      margin-bottom: 7px;
+    }
+    .btn:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.4; cursor: default; box-shadow: none; }
+    .btn.sec {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      box-shadow: none;
+      font-weight: 600;
+      font-size: 11.5px;
+      padding: 7px 9px;
+      margin-bottom: 0;
+    }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+    .sec-title {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 7px;
+    }
+    .links { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .links a {
+      text-decoration: none;
+      color: var(--body);
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+    .links a:hover {
+      border-color: var(--accent-2);
+      background: rgba(139, 92, 246, 0.12);
+      color: #fff;
+    }
+    .links a span { color: var(--muted); font-size: 10.5px; }
+    .foot {
+      font-size: 10.5px;
+      color: var(--muted);
+      text-align: center;
+      padding: 2px 0 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="hero">
+    <img class="logo" src="../assets/logo.png" alt="Canon Events">
+    <div class="hdr-txt">
+      <b>Canon Events</b>
+      <span>Story Porter &bull; Multi-Platform</span>
+    </div>
+    <span class="ver">v1.9.0</span>
+  </div>
+
+  <div class="wrap">
+    <div class="card">
+      <div class="plat-row">
+        <span class="plat-badge"><span class="dot off" id="conn-dot"></span><span id="plat-name">Detecting&hellip;</span></span>
+        <span id="conn-state" style="font-size:10.5px;color:var(--muted);font-weight:600;">--</span>
+      </div>
+      <div class="url" id="tab-url">--</div>
+      <button class="btn" id="btn-sidepanel">Open Side Panel</button>
+      <button class="btn sec" id="btn-toggle" style="width:100%;">Toggle Floating Panel</button>
+      <div class="btn-row">
+        <button class="btn sec" id="btn-open-import">Import View</button>
+        <button class="btn sec" id="btn-open-extract">Extract View</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title">Supported Platforms</div>
+      <div class="links">
+        <a href="https://ooc.ai" target="_blank">OOC.ai <span>&nearr;</span></a>
+        <a href="https://www.kagesekai.ai" target="_blank">KAGESEKAI <span>&nearr;</span></a>
+        <a href="https://www.isekaizero.ai" target="_blank">ISEKAI ZERO <span>&nearr;</span></a>
+        <a href="https://web.playwaku.app" target="_blank">WAKU <span>&nearr;</span></a>
+        <a href="https://eka.chat" target="_blank" style="grid-column:span 2;">EKA (eka.chat) <span>&nearr;</span></a>
+      </div>
+    </div>
+
+    <div class="foot">Never auto-clicks Save or Publish.</div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>
