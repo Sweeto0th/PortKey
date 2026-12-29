@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.9.0-8b5cf6?style=flat-square" alt="Version 1.9.0" />
+  <img src="https://img.shields.io/badge/version-1.11.0-8b5cf6?style=flat-square" alt="Version 1.11.0" />
   <img src="https://img.shields.io/badge/Manifest-V3-34d399?style=flat-square" alt="Manifest V3" />
   <a href="https://discord.gg/ZgPkJuaQY">
     <img src="https://img.shields.io/badge/Discord-Join%20Community-5865F2?style=flat-square&logo=discord&logoColor=white" alt="Discord" />
@@ -43,6 +43,24 @@
 | **WAKU** | `playwaku.app` | Unified WAKU state engine (all fields in one press + per-section Fill: `Basic`, `Prompt`, `Starts`, `Notes`, `Characters`, `Stats & Commands`) | Native (`WAKU Extractor`) | Portraits, scene images, cover | Supports universal `.json`/`.zip` and native WAKU `.md`/`.zip` archives. See [WAKU guide](platforms/waku/README.md). |
 
 ---
+
+## Master archive: one zip for all five platforms (`canon_master_v1`, since 1.11.0)
+
+Drop the same zip on OOC, EKA, KAGESEKAI, ISEKAI ZERO or WAKU. `core/master.js` reads it for the site you are on.
+
+```
+master.json                 platforms, publish settings per platform, image rules
+core/*.md                   story.md, starts.md, characters.md, notes.md, commands.md, stats.md
+platforms/<platform>/*.md   same headings; only what differs on that platform
+images/                     cover/, characters/<Folder>/{profile,<mood>}.webp, characters/<Folder>/hidden/, backgrounds/, scenes/
+```
+
+- **Where a field comes from:** `platforms/<platform>/` first, then `core/`. ISEKAI ZERO falls back to `kagesekai`, then `core`. A start falls back per field, a character per field; notes, commands, stats and dialogue examples are replaced as a whole list.
+- **Nothing is cut.** The optimizer is skipped for a master archive. A field over the platform's limit is listed in the **Master check** (side panel story card and the log) with its length, limit and source file, and the platform engine leaves it out. Write a shorter one in `platforms/<platform>/`.
+- **Fences:** each text sits in a ``` block. A block that itself holds a ``` line is wrapped in four backticks; it closes only on a fence at least as long as the one that opened it.
+- **Images are renamed per platform:** OOC and EKA get `<Folder>_<mood>`, `Place_<name>`, `Scene_<name>`; WAKU gets `<Folder>_<mood>`, `bg_<name>` and the profile as portrait; KAGESEKAI and ISEKAI ZERO get the `UPLOAD/NN_<name>/1_profile|2_visible|3_hidden` archive, with `images.descriptions` as file names (the Short Description).
+- **master.json switches:** `characterNotes: {"ooc": false}` stops characters from being added as keyword notes; `images.hiddenOn` lists the platforms that get `hidden/` (default KAGESEKAI only); `images.skip` and `images.rename` take patterns per platform (`"characters/*/calm.webp": "default"`); `publish.kagesekai.mediaPicker` goes to kage.json.
+- **Still by hand:** Stats and Genre on OOC, the Codex on KAGESEKAI / ISEKAI ZERO, Visibility and Save everywhere.
 
 ## Key Features
 

@@ -1,4 +1,4 @@
-// Canon Events Story Porter — Unified WAKU Platform Adapter (playwaku.app, v1.9.0)
+// Canon Events Story Porter — Unified WAKU Platform Adapter (playwaku.app, v1.11.0)
 // Connects the native WAKU state engine (window.WAKU_ENGINE) to the unified Canon Events
 // Side Panel & Floating Pill. Supports both universal Canon JSON/ZIP and native WAKU .md/.zip archives.
 (() => {
@@ -198,6 +198,11 @@
       if (!W) return { ok: false, error: "WAKU engine unavailable." };
       const sync = await syncPkgToWaku(pkg, opts, onProgress);
       if (!sync.ok) return sync;
+      // Never report a fill as done when the archive gave no story text.
+      const wf = W.getData?.()?.fields || {};
+      if (!String(wf.title || "").trim() && !String(wf.prompt || "").trim()) {
+        return { ok: false, error: "This archive has no Title and no Prompt, so there is nothing to fill. Press Clear, then drop the archive again." };
+      }
       if (!W.editorReady?.()) {
         return {
           ok: false,

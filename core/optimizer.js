@@ -187,6 +187,11 @@
       return { pkg: sourcePkg, notes: [], warnings: [], targetPlatform };
     }
 
+    // A master archive is written per platform and already checked; it is never clipped or reshaped here.
+    if (sourcePkg.master) {
+      return { pkg: sourcePkg, notes: [], warnings: [], targetPlatform };
+    }
+
     const pkg = deepClone(CP.schema?.normalizePackage ? CP.schema.normalizePackage(sourcePkg) : sourcePkg);
     const notes = [];
     const warnings = [];

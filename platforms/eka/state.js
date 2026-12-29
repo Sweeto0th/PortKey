@@ -211,6 +211,15 @@
     log(`Sent ${rows.length} image(s) to the Image Board. Waiting for EKA to finish uploading…`);
     const want = have + rows.length;
     for (let i = 0; i < 120; i++) { await sleep(1500); const n = (((await readState()) || {}).media || []).filter((m) => m.url && !/^blob:/.test(m.url)).length; if (n >= want) break; }
+    // Descriptions from a master archive go on the images just placed, matched by character + mood. Existing descriptions stay.
+    const desc = {};
+    rows.forEach((m) => { const b = base(m), i = b.lastIndexOf("_"); if (m.fromMaster && m.description && i > 0 && len(m.description) <= 100) desc[(b.slice(0, i) + "\u0000" + b.slice(i + 1)).toLowerCase()] = m.description; });
+    if (Object.keys(desc).length && container()) {
+      let n = 0;
+      container().update((v) => ({ ...v, media: (v.media || []).map((x) => { const d = desc[(String(x.category || "") + "\u0000" + String(x.situation || "")).toLowerCase()]; if (d && !x.description) { n++; return { ...x, description: d }; } return x; }) }));
+      await sleep(300);
+      log(`✓ Descriptions set on ${n} image(s).`);
+    }
     const media = ((await readState()) || {}).media || [];
     log(`✓ Images on the board now: ${media.length}.`);
     return { ok: true };

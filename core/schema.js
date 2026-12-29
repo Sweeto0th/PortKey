@@ -116,6 +116,8 @@
         visibility: String(raw.publish?.visibility || "Private")
       };
       if (!base.storyId) base.storyId = slugify(base.profile.storyName || "story");
+      // A package read from a master archive is already resolved for this platform; keep its check.
+      if (raw.master && typeof raw.master === "object") base.master = raw.master;
       return base;
     }
 
@@ -474,6 +476,8 @@
     const packages = [];
     const mediaItems = []; // { id, storyKey, filename, kind, group, description, mime, blob }
     let rawKageZip = null;
+    const masterLog = [];
+    const masterStories = [];
 
     for (const file of files) {
       if (/\.json$/i.test(file.name)) {
@@ -489,6 +493,18 @@
       } else if (/\.zip$/i.test(file.name)) {
         if (!window.JSZip) throw new Error("JSZip failed to load.");
         const zip = await window.JSZip.loadAsync(file);
+        // Master archive (master.json + core/ + platforms/): resolved here for the platform of this page.
+        if (CP.master?.isMasterZip(zip)) {
+          const m = await CP.master.load(zip, file);
+          if (m) {
+            packages.push(m.pkg);
+            mediaItems.push(...m.mediaItems);
+            if (m.rawKageZip) rawKageZip = m.rawKageZip;
+            masterLog.push(...m.log);
+            masterStories.push(m.pkg.storyId);
+            continue;
+          }
+        }
         const entries = {};
         const imgEntries = [];
 
@@ -512,7 +528,11 @@
           const parsed = JSON.parse(await entries["story.json"].entry.async("string"));
           pkg = normalizePackage(parsed);
         }
-        const isKageNative = !!(entries["story-fields.md"] || entries["characters.md"] || entries["kage.json"]);
+        // A native WAKU archive is fields.md + characters.md. characters.md alone must not make it a KAGESEKAI archive:
+        // that parser never reads fields.md, so the story came out empty ("kage_story", prompt 0).
+        const isWakuNative = !!entries["fields.md"] && !entries["story-fields.md"] && !entries["kage.json"] && !entries["story.json"];
+        if (isWakuNative && window.WAKU_ENGINE?.loadFiles) continue; // on WAKU the panel hands the file to the WAKU engine
+        const isKageNative = !isWakuNative && !!(entries["story-fields.md"] || entries["characters.md"] || entries["kage.json"]);
         if (isKageNative) rawKageZip = { name: file.name, blob: file };
         if (!pkg && isKageNative) {
           const texts = {};
@@ -556,7 +576,7 @@
       }
     }
 
-    return { packages, mediaItems, rawKageZip };
+    return { packages, mediaItems, rawKageZip, masterLog, masterStories };
   }
 
   function buildKageMarkdownFiles(rawPkg) {
