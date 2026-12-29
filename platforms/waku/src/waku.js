@@ -422,10 +422,21 @@
     if (!document.querySelector('.story-characters')) return result({ ok: [], skip: ['Open the Story Settings step (Characters is at the bottom), then press this again.'] });
     busy = 'Uploading portraits'; render();
     const ok = [], skip = [], noImg = [];
+    const edNow = editor();
+    const cast = (edNow && ((await readStory(edNow)) || {}).cast) || [];
     for (const c of data.characters) {
       const img = pickPortrait(c);
       if (!img) { noImg.push(c.name); continue; }
-      const art = [...document.querySelectorAll('article.story-character-edit')].find(a => { const s = a.querySelector('.story-character-toggle strong'); return s && s.firstChild && s.firstChild.textContent.trim().toLowerCase() === c.name.toLowerCase(); });
+      // Since late December 2026 WAKU shows one character at a time, picked from a row of chips;
+      // before that every character had its own collapsed card. Both layouts are handled.
+      const named = () => [...document.querySelectorAll('article.story-character-edit')].find(a => { const s = a.querySelector('.story-character-toggle strong'); return s && s.firstChild && s.firstChild.textContent.trim().toLowerCase() === c.name.toLowerCase(); });
+      const row = cast.find(x => String(x.name || '').trim().toLowerCase() === c.name.toLowerCase());
+      if (row && row.portrait) { ok.push(c.name + ': already has a portrait'); continue; }
+      let art = named();
+      if (!art && row) {
+        const chip = [...document.querySelectorAll('.character-chips button.character-chip[data-character]')].find(b => b.getAttribute('data-character') === String(row.id));
+        if (chip) { if (chip.disabled) await waitFor(() => !chip.disabled, 20000); chip.click(); art = await waitFor(named, 5000); }
+      }
       if (!art) { skip.push(c.name + ': not in Characters yet (press Fill first)'); continue; }
       if (art.querySelector('.story-character-avatar img')) { ok.push(c.name + ': already has a portrait'); continue; }
       if (!art.classList.contains('expanded')) { art.querySelector('.story-character-toggle').click(); await sleep(400); }

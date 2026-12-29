@@ -1,4 +1,4 @@
-// Canon Events Story Porter — Chrome Side Panel Controller (English, v1.9.0)
+// Canon Events Story Porter — Chrome Side Panel Controller (English, v1.11.0)
 (() => {
   let activeTabId = null;
   let snap = null;
@@ -43,11 +43,27 @@
   async function sendFiles(fileList) {
     const files = Array.from(fileList || []).filter((f) => /\.(json|zip|md)$/i.test(f.name));
     if (!files.length) return;
-    const encoded = [];
+    // Files go to the page in 6 MB parts: one message cannot carry a large archive (a master zip with images is 50 MB+).
+    const PART = 6 * 1024 * 1024;
+    const title = $("drop-title"), titleText = title ? title.textContent : "";
+    const total = files.reduce((n, f) => n + f.size, 0);
+    let sent = 0;
+    const list = [];
     for (const f of files) {
-      encoded.push({ name: f.name, mime: f.type || "application/octet-stream", base64: await fileToBase64(f) });
+      const id = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      let parts = 0;
+      for (let off = 0; off < f.size || parts === 0; off += PART) {
+        const r = await rpc("fileChunk", { id, index: parts, base64: await fileToBase64(f.slice(off, off + PART)) });
+        if (!r?.ok) { if (title) title.textContent = `Could not send ${f.name}: ${r?.error || "tab not connected"}`; return; }
+        parts++;
+        sent += Math.min(PART, f.size - off);
+        if (title && total > PART) title.textContent = `Sending ${f.name}… ${Math.round((sent / total) * 100)}%`;
+      }
+      list.push({ id, name: f.name, mime: f.type || "application/octet-stream", parts });
     }
-    await rpc("loadFilesBase64", { files: encoded });
+    if (title && total > PART) title.textContent = "Reading the archive…";
+    await rpc("loadFilesChunked", { files: list });
+    if (title) title.textContent = titleText;
     await refresh();
   }
 
@@ -110,6 +126,29 @@
     }
   }
 
+  // Master archive: the pre-import check. Rows are [field, length, limit, unit, source, status, note].
+  function masterCheckHtml(m) {
+    if (!m || !Array.isArray(m.report)) return "";
+    const rows = m.report;
+    const n = (st) => rows.filter((r) => r[5] === st).length;
+    const color = { ok: "#a7f3d0", over: "#fca5a5", missing: "#fca5a5", manual: "#fde68a", unused: "#94a3b8", empty: "#94a3b8", note: "#94a3b8" };
+    const label = { ok: "fits", over: "OVER", missing: "MISSING", manual: "by hand", unused: "not used", empty: "empty", note: "note" };
+    const order = { over: 0, missing: 1, manual: 2, ok: 3, empty: 4, unused: 5, note: 6 };
+    const sorted = rows.slice().sort((a, b) => (order[a[5]] ?? 9) - (order[b[5]] ?? 9));
+    const bad = n("over") + n("missing");
+    const tr = sorted.map((r) => `<tr>
+        <td style="padding:2px 6px 2px 0;">${esc(r[0])}</td>
+        <td style="padding:2px 6px;text-align:right;white-space:nowrap;">${r[2] ? `${r[1]} / ${r[2]}` : r[1] || ""}</td>
+        <td style="padding:2px 6px;white-space:nowrap;color:#94a3b8;">${esc(String(r[4] || "").replace(/^platforms\//, ""))}</td>
+        <td style="padding:2px 0 2px 6px;color:${color[r[5]] || "#94a3b8"};" title="${esc(r[6] || "")}">${label[r[5]] || esc(r[5])}${r[6] ? " ⓘ" : ""}</td>
+      </tr>`).join("");
+    return `<details class="card" style="margin-top:8px;" ${bad ? "open" : ""}>
+        <summary style="cursor:pointer;font-weight:600;color:${bad ? "#fca5a5" : "#a7f3d0"};">Master check: ${n("ok")} fit · ${n("over")} over · ${n("missing")} missing · ${n("manual")} by hand</summary>
+        <div class="cmeta" style="margin:6px 0;">Nothing is cut. A field over its limit is left out; write a shorter one in platforms/${esc(m.platform)}/ of the archive. Hover ⓘ for details.</div>
+        <div style="max-height:260px;overflow:auto;"><table style="width:100%;border-collapse:collapse;font-size:11px;">${tr}</table></div>
+      </details>`;
+  }
+
   function render() {
     $("offline-banner").classList.toggle("show", !connected);
     $("conn-dot").classList.toggle("off", !connected);
@@ -126,7 +165,7 @@
     }
 
     const p = snap.platform || { name: "Platform", id: "generic" };
-    const ver = snap.version ? `v${snap.version}` : "v1.9.0";
+    const ver = snap.version ? `v${snap.version}` : "v1.11.0";
     $("hdr-ver").textContent = ver;
     $("tools-ver").textContent = `Unified Multi-Platform Engine · ${ver}`;
     $("conn-label").textContent = `${p.name} · Connected`;
@@ -174,7 +213,7 @@
               ${cur.optimization?.notes?.length ? `<span style="border-color:rgba(52,211,153,0.45);color:#a7f3d0;background:rgba(16,185,129,0.12);" title="${esc([...(cur.optimization.notes || []), ...(cur.optimization.warnings || [])].join(' · '))}">⚡ Optimized</span>` : ""}
             </div>
           </div>
-        </div>`
+        </div>${masterCheckHtml(cur.master)}`
       : "";
 
     // Platform controls (No-Brainer Mode)

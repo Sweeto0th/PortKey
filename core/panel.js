@@ -1,4 +1,4 @@
-// Canon Events Story Porter — Premium Floating Shadow DOM Panel (v1.9.0, English)
+// Canon Events Story Porter — Premium Floating Shadow DOM Panel (v1.11.0, English)
 // Obsidian Arcane Glass UI, larger legible pill, no-brainer UX, full Side Panel RPC sync.
 (() => {
   "use strict";
@@ -16,6 +16,7 @@
   let selectedIndex = 0;
   let extracted = null; // { pkg, mediaBlobs }
   let rawKageZip = null;
+  const fileChunks = {}; // large files arrive from the Side Panel in parts
   let rawWakuFiles = null;
   let busy = false;
   let progressPct = 0;
@@ -121,7 +122,7 @@
     const ep = extracted?.pkg || null;
     return {
       ok: true,
-      version: CP.VERSION || "1.9.0",
+      version: CP.VERSION || "1.11.0",
       platform: { id: plat.id, name: plat.name, badge: plat.badge, color: plat.color },
       url: location.href,
       activeStep: adapter?.detectStep ? adapter.detectStep() : "unknown",
@@ -155,6 +156,7 @@
         tagsCount: (pkg.publish?.hashtags || []).length,
         imagesCount: mediaCountByStory[pkg.storyId] || pkg.media?.length || 0,
         coverUrl: coverDataUrlByStory[pkg.storyId] || "",
+        master: pkg.master ? { platform: pkg.master.platform, report: pkg.master.report || [] } : null,
         optimization: optPreview ? { notes: optPreview.notes || [], warnings: optPreview.warnings || [] } : null
       } : null,
       extracted: ep ? {
@@ -324,6 +326,8 @@
         selectedIndex = queue.length;
         queue.push(...res.packages);
       }
+      // a master archive replaces the images of its story, so files renamed or dropped in the archive do not linger
+      for (const key of res.masterStories || []) await storage.mediaReplaceStory(key, []);
       if (res.mediaItems?.length) await storage.mediaPutAll(res.mediaItems);
       await refreshMediaMeta();
       await saveQueueState();
@@ -331,6 +335,7 @@
       lastFillSuccess = false;
       showDropDrawer = false;
       log(`Loaded ${res.packages.length} story(ies) + ${(res.mediaItems || []).length} image(s).`, "ok");
+      (res.masterLog || []).forEach((l) => log(l.msg, l.kind));
       render();
       pushSnapshot();
       return { ok: true, count: res.packages.length };
@@ -435,6 +440,21 @@
         log(`Invalid JSON: ${err?.message || err}`, "err");
         return { ok: false, error: err?.message || String(err) };
       }
+    }
+    if (cmd === "fileChunk") {
+      const slot = (fileChunks[payload.id] = fileChunks[payload.id] || []);
+      slot[payload.index] = base64ToUint8(payload.base64 || "");
+      return { ok: true };
+    }
+    if (cmd === "loadFilesChunked") {
+      const files = (payload.files || []).map((f) => {
+        const parts = fileChunks[f.id] || [];
+        delete fileChunks[f.id];
+        if (parts.length !== f.parts || parts.some((x) => !x)) return null;
+        return new File(parts, f.name, { type: f.mime || "application/octet-stream" });
+      });
+      if (files.some((f) => !f)) { log("Part of a file did not arrive from the Side Panel. Drop it again.", "err"); return { ok: false, error: "File transfer incomplete." }; }
+      return handleFiles(files);
     }
     if (cmd === "loadFilesBase64") {
       const files = (payload.files || []).map((f) => new File([base64ToUint8(f.base64)], f.name, { type: f.mime || "application/octet-stream" }));
@@ -839,7 +859,7 @@
     return `
       <div class="tools-crest" style="${crestStyle}">
         <b>Portkey</b>
-        <span>Unified Multi-Platform Engine &bull; v${esc(CP.VERSION || "1.9.0")}</span>
+        <span>Unified Multi-Platform Engine &bull; v${esc(CP.VERSION || "1.11.0")}</span>
       </div>
       <div class="card">
         <div class="ai-hdr">
@@ -925,7 +945,7 @@
       <div class="panel">
         <div class="hdr" data-drag="1" style="${heroStyle}">
           ${logoImg}
-          <div class="htxt"><div class="htitle"><b>Portkey</b><span class="ver">v${esc(CP.VERSION || "1.9.0")}</span></div><span>Story Porter &bull; ${esc(plat.name)}</span></div>
+          <div class="htxt"><div class="htitle"><b>Portkey</b><span class="ver">v${esc(CP.VERSION || "1.11.0")}</span></div><span>Story Porter &bull; ${esc(plat.name)}</span></div>
           <span class="pbadge" style="border-color:${plat.color}">${esc(plat.badge)}</span>
           <button class="icon" data-a="open-sp" title="Dock in Side Panel">◧</button>
           <button class="icon" data-a="min" title="Minimize">–</button>

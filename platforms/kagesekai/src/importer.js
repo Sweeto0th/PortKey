@@ -183,7 +183,7 @@
       case 'media': return doStoryMedia(data);
       case 'picker': return doPicker(data, st);
       case 'publish': return doPublish(data);
-      case 'save': return doSave(st);
+      case 'save': return doSave(data, st);
       case 'done': setState({ running: false, action: null, finished: Date.now() }); return log('✅ Import finished. The storyline is still Private and unpublished.', 'ok');
       default: return pause('Unknown step: ' + st.step);
     }
@@ -260,6 +260,25 @@
     const re = new RegExp('\\b' + c.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b');
     const key = c.key ? c.key[0].toUpperCase() + c.key.slice(1) : null;
     return re.test(txt) || (key && new RegExp('(^|\\n)\\s*' + key + '\\b').test(txt));
+  }
+
+  // Every character already handled in this run must still be in Casts. The editor can come back from a save with
+  // an incomplete cast; saving in that state unlinks the missing characters for good. Returns true when all are there.
+  async function castIntact(data, st) {
+    if (!st.do.chars || !st.ci) return true;
+    if (!(await openTab('Casts'))) return false;
+    const missing = () => data.cast.slice(0, st.ci).filter(c => !castHas(c));
+    if (await waitFor(() => !missing().length, 20000, 500)) { if (st.castRetry) setState({ castRetry: 0 }); return true; }
+    const names = missing().map(c => c.name).join(', ');
+    if (st.step === 'chars' && !st.unsaved && (st.castRetry || 0) < 2) { // nothing on the page to lose
+      log('⚠ Casts loaded without ' + names + '. Reloading the editor, nothing was saved.', 'warn');
+      setState({ castRetry: (st.castRetry || 0) + 1, sub: null });
+      location.reload();
+      return false;
+    }
+    setState({ castRetry: 0 });
+    pause('STOP: missing from Casts: ' + names + '. Nothing was saved. Do NOT press the save icon: reload this page, check Casts, and press Resume only if they are back.');
+    return false;
   }
 
   async function clickAddCast() {
@@ -415,6 +434,7 @@
     }
     if (ci >= cast.length) return setState({ step: next('chars'), sub: null });
 
+    if (!(await castIntact(data, st))) return;
     await openTab('Casts');
     await sleep(500);
     const c = cast[ci];
@@ -523,7 +543,7 @@
     return c[0];
   }
 
-  async function doSave(st) {
+  async function doSave(data, st) {
     if (!onStoryEdit()) return;
     if (st.saveT && Date.now() - st.saveT < 300000) {
       const dlg = byText('outdated', { exact: false })[0] || byText('unsaved changes', { exact: false })[0];
@@ -531,6 +551,7 @@
       return; // waiting for the jump to /creation
     }
     if (st.saveT) { setState({ saveT: null }); return pause('The save was not confirmed within 5 minutes. Click the save icon (top right) yourself; the import continues after the page changes.'); }
+    if (!(await castIntact(data, st))) return;
     const b = findSaveIcon();
     if (!b) return pause('Cannot find the save icon. Click it yourself (top right).');
     log('Saving the storyline…');
@@ -894,7 +915,7 @@ select{font:inherit;background:#161227;color:#f8f6ff;border:1px solid rgba(168,8
       const first = ['update', 'story', 'chars', 'media', 'picker', 'publish'].find(k => dsel[k]);
       if (!first) return log('Nothing is selected in step 2.', 'warn');
       if (!onStoryEdit()) return log('⚠ Open a storyline editor first.', 'warn');
-      setState({ tab: TAB_ID, running: true, step: first, ci: 0, ui: 0, unsaved: 0, sub: null, saveT: null, action: null, do: dsel, editUrl: storyIdFromUrl() ? location.origin + location.pathname : null });
+      setState({ tab: TAB_ID, running: true, step: first, ci: 0, ui: 0, unsaved: 0, castRetry: 0, sub: null, saveT: null, action: null, do: dsel, editUrl: storyIdFromUrl() ? location.origin + location.pathname : null });
       log('▶ Import started (' + Object.keys(dsel).filter(k => dsel[k]).join(', ') + ').');
       tick();
     } else if (a === 'restart') { confirmRestart = Date.now() + 5000; render(); setTimeout(render, 5100); }
@@ -979,7 +1000,7 @@ select{font:inherit;background:#161227;color:#f8f6ff;border:1px solid rgba(168,8
       const first = ['update', 'story', 'chars', 'media', 'picker', 'publish'].find(k => dsel[k]);
       if (!first) return { ok: false, error: 'Nothing selected.' };
       if (!onStoryEdit()) return { ok: false, error: 'Open a KAGESEKAI storyline editor (/storylines/.../edit) first.' };
-      setState({ tab: TAB_ID, running: true, step: first, ci: 0, ui: 0, unsaved: 0, sub: null, saveT: null, action: null, do: dsel, editUrl: storyIdFromUrl() ? location.origin + location.pathname : null });
+      setState({ tab: TAB_ID, running: true, step: first, ci: 0, ui: 0, unsaved: 0, castRetry: 0, sub: null, saveT: null, action: null, do: dsel, editUrl: storyIdFromUrl() ? location.origin + location.pathname : null });
       log('▶ Import started (' + Object.keys(dsel).filter(k => dsel[k]).join(', ') + ').');
       tick();
       return { ok: true, step: first };
