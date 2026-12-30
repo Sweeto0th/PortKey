@@ -14,17 +14,17 @@
   const len = s => (s || '').length; // WAKU counts like JavaScript: an emoji is 2
   const uuid = () => crypto.randomUUID();
 
-  // Limits read from the WAKU editor code (21 Dec 2026).
+  // Limits read from the WAKU editor code (30 Dec 2026).
   const L = {
-    title: 50, titleKo: 30, summary: 50, prompt: 12000, examples: 3, example: 500,
+    title: 50, titleKo: 30, summary: 100, prompt: 12000, direction: 6000, examples: 3, example: 500,
     notes: 20, keywords: 5, keyword: 30, noteBody: 1000,
-    charName: 40, charSummary: 500, introText: 1000, introHtml: 10000,
+    charName: 40, charSummary: 500, charCore: 500, introText: 1000, introHtml: 10000,
     startName: 60, playerName: 40, playerRole: 500, openingText: 2000, openingHtml: 10000,
     startContext: 1000, playGuide: 1000, replies: 3, reply: 200, starts: 3,
     hashtags: 10, hashtag: 20, stats: 7, statName: 20, statUnit: 6, statRule: 1000, statRange: 99999,
     commands: 20, cmdDesc: 120, cmdPrompt: 2000,
   };
-  const GENRES = ['romance', 'fantasy', 'sci-fi', 'boys-love', 'girls-love', 'history', 'horror', 'slice-of-life', 'oriental-fantasy', 'nsfw', 'fan-fiction', 'utility', 'others'];
+  const GENRES = ['romance', 'fantasy', 'sci-fi', 'boys-love', 'girls-love', 'history', 'horror', 'slice-of-life', 'oriental-fantasy', 'fan-fiction', 'utility', 'others'];
   const AUDIENCES = ['male', 'female', 'all'];
 
   // ---------- storage ----------
@@ -152,7 +152,9 @@
     if (c.portrait) { const m = images.find(r => base(r.name) === base(c.portrait)); if (m) return m; }
     const pre = c.name.toLowerCase() + '_';
     const mine = images.filter(r => r.name.toLowerCase().startsWith(pre) || r.name.replace(/^\d+_/, '').toLowerCase().startsWith(pre));
-    return mine.find(r => /_(portrait|profile|calm|default|neutral)\b/i.test(r.name)) || mine[0] || null;
+    // The portrait is public, so a private image is never picked for it; without a safe one the character is reported.
+    const safe = mine.filter(r => !/private|hidden|nsfw|nude|naked|topless|lingerie|undress|sex/i.test(r.name.slice(r.name.indexOf('_') + 1)));
+    return mine.find(r => /_(portrait|profile)\b/i.test(r.name)) || safe.find(r => /_(calm|default|neutral)\b/i.test(r.name)) || safe[0] || null;
   }
   const isHtml = v => /<\/?[a-z][^>]*>/i.test(v || '');
   const lower = s => (s || '').toLowerCase().trim();
@@ -161,20 +163,27 @@
   // Turns the archive into a patch for the WAKU story object. Fields over the limit are left out and reported.
   function buildPatch(story) {
     const f = data.fields, ok = [], skip = [], patch = {};
-    const put = (key, v, max, name) => { if (v == null) return; if (max && len(v) > max) return skip.push(name + ': ' + len(v) + '/' + max + ', not filled'); patch[key] = v; ok.push(name); };
+    const put = (key, v, max, name) => { if (v == null || !String(v).trim()) return; /* a missing field never blanks what the story already has */ if (max && len(v) > max) return skip.push(name + ': ' + len(v) + '/' + max + ', not filled'); patch[key] = v; ok.push(name); };
     put('title', f.title && f.title.trim(), story.language === 'ko' ? L.titleKo : L.title, 'Title');
     put('summary', f.summary, L.summary, 'Short Summary');
     put('privatePlot', f.prompt, L.prompt, 'Prompt');
-    if (f.direction != null) { if (len(f.direction) > 4000) skip.push('Direction: too long'); else { patch.direction = { style: f.direction }; ok.push('Direction'); } }
+    if (f.direction != null) { if (len(f.direction) > L.direction) skip.push('Direction: ' + len(f.direction) + '/' + L.direction + ', not filled'); else if (f.direction.trim()) { patch.direction = { style: f.direction }; ok.push('Direction'); } }
     if (data.about != null) { patch.introduction = data.about; ok.push('Story Introduction HTML'); }
     // Introduction step: rating, audience, genre, hashtags.
     const rating = lower(f['content rating'] || f.rating);
     if (rating) {
-      if (/mature|nsfw|m17|18/.test(rating)) { patch.rating = 'M17'; patch.genre = 'nsfw'; ok.push('Content Rating: Mature (genre NSFW)'); }
+      if (/mature|nsfw|m17|18/.test(rating)) { patch.rating = 'M17'; ok.push('Content Rating: Mature'); }
       else if (/all|everyone|sfw/.test(rating)) { patch.rating = 'SFW'; ok.push('Content Rating: All ages'); }
     }
     const aud = lower(f.audience); if (aud) { const a = AUDIENCES.find(x => aud.startsWith(x === 'all' ? 'all' : x)) || (/every|neutral|both/.test(aud) ? 'all' : null); if (a) { patch.audience = a; ok.push('Audience: ' + a); } else skip.push('Audience "' + f.audience + '": use male, female or all'); }
-    const gen = lower(f.genre); if (gen && patch.genre !== 'nsfw') { const g = GENRES.find(x => x === gen.replace(/\s+/g, '-')); if (g) { patch.genre = g; ok.push('Genre: ' + g); } else skip.push('Genre "' + f.genre + '": not a WAKU genre (' + GENRES.join(', ') + ')'); }
+    // WAKU retired the NSFW genre: a Mature story keeps its real genre, and Publish refuses the old one.
+    const gen = lower(f.genre).replace(/\s+/g, '-');
+    if (gen && gen !== 'nsfw') {
+      if (GENRES.includes(gen)) {
+        patch.genre = gen; ok.push('Genre: ' + gen);
+        if (gen === 'fan-fiction') skip.push('Genre fan-fiction: fill Original work and tick its consent box yourself on the Publish step');
+      } else skip.push('Genre "' + f.genre + '": not a WAKU genre (' + GENRES.join(', ') + ')');
+    } else if (gen === 'nsfw' || (story.genre === 'nsfw')) skip.push('Genre: WAKU no longer accepts NSFW as a genre; pick one on the Publish step');
     const tagSrc = f.hashtags || (data.starts[0] && data.starts[0].tags) || f.tags;
     if (tagSrc) {
       const seen = new Set(), tags = [];
@@ -283,9 +292,11 @@
       for (const c of data.characters) {
         if (len(c.name) > L.charName) { skip.push(c.name + ': name over 40'); continue; }
         if (len(c.roleSummary) > L.charSummary) { skip.push(c.name + ': Role and Summary ' + len(c.roleSummary) + '/500, not filled'); continue; }
+        if (len(c.core) > L.charCore) skip.push(c.name + ': Character Core ' + len(c.core) + '/' + L.charCore + ', not filled');
         const html = isHtml(c.introduction) || len(c.introduction) > L.introText;
         if (len(c.introduction) > (html ? L.introHtml : L.introText)) { skip.push(c.name + ': Introduction too long'); continue; }
         const fields = { name: c.name, summary: c.roleSummary || '' };
+        if (c.core && len(c.core) <= L.charCore) fields.core = c.core; // the hidden field: the AI knows it, players never see it
         if (c.introduction != null) { fields.introduction = c.introduction; fields.introductionFormat = html ? 'html' : 'text'; }
         if (c.oneOnOne) fields.chatInvite = { never: 'off', once: 'once', sometimes: 'sometimes', often: 'often' }[lower(c.oneOnOne)] || 'once';
         const old = cast.find(x => lower(x.name) === lower(c.name));
@@ -294,22 +305,69 @@
       }
       patch.cast = cast.filter(c => c.name || c.portrait || c.summary); // drops the empty placeholder of a new story
       ok.push(data.characters.length + ' characters (' + added + ' new, ' + updated + ' updated)');
+      if (!data.characters.some(c => c.core)) ok.push('Role and Summary goes to Profile & personality, which players can read; keep secrets in Character Core');
     }
     return { patch, ok, skip };
   }
 
   // ---------- reaching the editor's story data ----------
   const fiberOf = el => { const k = el && Object.keys(el).find(k => k.startsWith('__reactFiber$')); return k ? el[k] : null; };
-  // The player-character section receives a general "change the story" callback. It is on the
-  // Story Settings step while Start 1 is selected.
-  function editor() {
-    const anchor = document.querySelector('fieldset.base-player-profile');
-    let f = fiberOf(anchor);
-    for (let i = 0; f && i < 40; i++, f = f.return) {
-      const p = f.memoizedProps;
-      if (p && typeof p.onChange === 'function' && p.story && typeof p.story.privatePlot === 'string' && Array.isArray(p.story.cast) && typeof p.onBusy === 'function') return { story: p.story, change: p.onChange };
-    }
+  const STORY = s => !!(s && typeof s.privatePlot === 'string' && Array.isArray(s.cast));
+  // The nearest ancestor component of an element whose props pass the test.
+  function propsAbove(el, test) {
+    for (let f = currentFiber(fiberOf(el)), i = 0; f && i < 40; i++, f = f.return) { const p = currentFiber(f).memoizedProps; if (p && test(p)) return p; }
     return null;
+  }
+  // React keeps two copies of its tree, and an element may point to the outdated one. This walks down from the root
+  // through the live copy, so the values read are the ones on screen.
+  function currentFiber(f) {
+    if (!f || !f.alternate) return f;
+    const path = [];
+    let top = f;
+    for (; top.return; top = top.return) path.push(top);
+    let cur = top.stateNode && top.stateNode.current;
+    if (!cur) return f;
+    for (const want of path.reverse()) {
+      let c = cur.child;
+      while (c && c !== want && c !== want.alternate) c = c.sibling;
+      if (!c) return f;
+      cur = c;
+    }
+    return cur;
+  }
+  // The editor's six steps (since 30 Dec 2026). A narrow window mounts one step at a time, a wide one mounts all of them.
+  // Buttons are found by position, because their labels follow the site language.
+  const STEPS = ['cover', 'cast', 'story', 'prologue', 'systems', 'publish'];
+  const STEP_NAMES = { cover: 'Cover', cast: 'Cast', story: 'Story', prologue: 'Prologue', systems: 'Systems', publish: 'Publish' };
+  const stepEl = k => document.querySelector('.editor-form [data-step="' + k + '"]');
+  const tabs = () => { const t = [...document.querySelectorAll('nav.editor-tabs > button')]; return t.length === STEPS.length ? t : []; };
+  const activeStep = () => { const i = tabs().findIndex(b => b.getAttribute('aria-current') === 'step'); return i < 0 ? null : STEPS[i]; };
+  async function goStep(k) {
+    if (stepEl(k)) return true;
+    const b = tabs()[STEPS.indexOf(k)];
+    if (!b) return false;
+    if (b.disabled && !await waitFor(() => !b.disabled, 60000)) return false; // the editor locks its steps while a file uploads
+    b.click();
+    return !!await waitFor(() => stepEl(k), 5000, 100);
+  }
+  // While a translation is shown the editor is locked, and a change would land in the translation.
+  const locked = () => !!document.querySelector('.editor-fields.locked');
+  const LOCKED = 'The editor is showing a translation. Switch it back to the original language, then try again.';
+  // The player-character section (Prologue step) receives a general "change the story" callback.
+  // The old editor had it in fieldset.base-player-profile, on Story Settings.
+  function editor() {
+    const anchor = document.querySelector('.player-character-list') || document.querySelector('fieldset.base-player-profile');
+    const p = propsAbove(anchor, p => typeof p.onChange === 'function' && STORY(p.story) && typeof p.onBusy === 'function');
+    return p ? { story: p.story, change: p.onChange } : null;
+  }
+  const editorReady = () => !!editor() || tabs().length > 0;
+  const NO_EDITOR = 'The WAKU editor was not found. Open Craft a Story (or Edit on a story), wait for it to load, then try again.';
+  // Runs fn with the story editor, opening the Prologue step for it if needed, then returns to the step the user was on.
+  async function withEditor(fn) {
+    const from = activeStep();
+    if (!editor()) { await goStep('prologue'); await waitFor(editor, 4000, 100); }
+    const ed = editor();
+    try { return await fn(ed); } finally { if (from && from !== activeStep()) await goStep(from); }
   }
   // Reads the editor's current story through its own state updater (a no-op change).
   async function readStory(ed) {
@@ -335,10 +393,12 @@
     notes: 'Keyword Notes',
     characters: 'Characters',
     systems: 'Stats & Commands',
-    story: 'Story Settings'
+    story: 'the whole story'
   };
 
   function detectEditorStep() {
+    const step = activeStep();
+    if (step) return { cover: 'cover', cast: 'characters', story: 'prompt', prologue: 'starts', systems: 'systems', publish: 'basic' }[step];
     if (document.querySelector('section.scene-image-editor')) return 'scenes';
     if (document.querySelector('section.key-visual-editor')) return 'cover';
     if (editor()) return 'story';
@@ -348,7 +408,8 @@
   let busy = null;
   async function applyPatchToEditor(patch, ok, skip) {
     const ed = editor();
-    if (!ed) return { ok: [], skip: ['Open the Story Settings step and select Start 1 in Opening Setup, then press Fill again.'] };
+    if (!ed) return { ok: [], skip: [NO_EDITOR] };
+    if (locked()) return { ok: [], skip: [LOCKED] };
     const keys = Object.keys(patch);
     if (!keys.length) return { ok, skip };
     ed.change(prev => { const p = Object.assign({}, patch); if (p.cast) { const ids = new Set(p.cast.map(c => c.id)); p.cast = p.cast.concat((prev.cast || []).filter(c => !ids.has(c.id) && (c.name || c.portrait))); } return p; });
@@ -368,12 +429,16 @@
 
   async function fillAll() {
     if (!data) return result({ ok: [], skip: ['Load a story archive first.'] });
-    const ed = editor();
-    if (!ed) return result({ ok: [], skip: ['Open the Story Settings step and select Start 1 in Opening Setup, then press Fill again.'] });
     busy = 'Filling the editor'; render();
-    const { patch, ok, skip } = buildPatch(await readStory(ed));
-    const res = await applyPatchToEditor(patch, ok, skip);
-    busy = null;
+    let res;
+    try {
+      res = await withEditor(async ed => {
+        if (!ed) return { ok: [], skip: [NO_EDITOR] };
+        if (locked()) return { ok: [], skip: [LOCKED] };
+        const { patch, ok, skip } = buildPatch(await readStory(ed));
+        return applyPatchToEditor(patch, ok, skip);
+      });
+    } finally { busy = null; }
     result({ ok: res.ok, skip: res.skip, saveHint: true });
     return res;
   }
@@ -384,10 +449,13 @@
     if (key === 'all' || key === 'story') return fillAll();
     const allowed = SECTION_KEYS[key];
     if (!allowed) return result({ ok: [], skip: ['Unknown WAKU step: ' + key] });
-    const ed = editor();
-    if (!ed) return result({ ok: [], skip: ['Open the Story Settings step and select Start 1 in Opening Setup, then press Fill again.'] });
     const label = SECTION_LABELS[key] || key;
     busy = 'Filling ' + label; render();
+    try { return await withEditor(ed => fillSectionWith(ed, key, allowed, label)); } finally { busy = null; render(); }
+  }
+
+  async function fillSectionWith(ed, key, allowed, label) {
+    if (!ed || locked()) { const r = { ok: [], skip: [ed ? LOCKED : NO_EDITOR] }; result(r); return r; }
     const full = buildPatch(await readStory(ed));
     const filtered = {};
     for (const k of allowed) {
@@ -417,67 +485,100 @@
   const toFile = r => new File([r.blob], r.name, { type: r.type });
   const waitFor = async (fn, ms = 15000, step = 250) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { const v = fn(); if (v) return v; } catch (e) { /* retry */ } await sleep(step); } return null; };
 
+  const report = r => { busy = null; result(r); return r; };
+
   async function uploadPortraits() {
-    if (!data) return;
-    if (!document.querySelector('.story-characters')) return result({ ok: [], skip: ['Open the Story Settings step (Characters is at the bottom), then press this again.'] });
+    if (!data) return report({ ok: [], skip: ['Load a story archive first.'] });
+    if (!document.querySelector('.story-characters')) await goStep('cast');
+    if (!await waitFor(() => document.querySelector('.story-characters'), 4000, 100)) return report({ ok: [], skip: [NO_EDITOR] });
+    if (locked()) return report({ ok: [], skip: [LOCKED] });
     busy = 'Uploading portraits'; render();
     const ok = [], skip = [], noImg = [];
-    const edNow = editor();
-    const cast = (edNow && ((await readStory(edNow)) || {}).cast) || [];
+    const same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+    // The Cast section gets the whole story, so the cast is read from it, fresh each time.
+    const cast = () => { const p = propsAbove(document.querySelector('.story-characters'), p => STORY(p.story) || Array.isArray(p.characters)); return (p && (p.story ? p.story.cast : p.characters)) || []; };
+    const chipOf = id => [...document.querySelectorAll('.story-characters .character-chip[data-character]')].find(b => b.getAttribute('data-character') === String(id));
+    const cardOf = name => [...document.querySelectorAll('article.story-character-edit')].find(a => { const s = a.querySelector('.story-character-toggle strong'); return s && s.firstChild && same(s.firstChild.textContent, name); });
     for (const c of data.characters) {
       const img = pickPortrait(c);
       if (!img) { noImg.push(c.name); continue; }
-      // Since late December 2026 WAKU shows one character at a time, picked from a row of chips;
-      // before that every character had its own collapsed card. Both layouts are handled.
-      const named = () => [...document.querySelectorAll('article.story-character-edit')].find(a => { const s = a.querySelector('.story-character-toggle strong'); return s && s.firstChild && s.firstChild.textContent.trim().toLowerCase() === c.name.toLowerCase(); });
-      const row = cast.find(x => String(x.name || '').trim().toLowerCase() === c.name.toLowerCase());
+      const row = cast().find(x => same(x.name, c.name));
       if (row && row.portrait) { ok.push(c.name + ': already has a portrait'); continue; }
-      let art = named();
-      if (!art && row) {
-        const chip = [...document.querySelectorAll('.character-chips button.character-chip[data-character]')].find(b => b.getAttribute('data-character') === String(row.id));
-        if (chip) { if (chip.disabled) await waitFor(() => !chip.disabled, 20000); chip.click(); art = await waitFor(named, 5000); }
+      // One character is shown at a time, picked from a row of chips. The older editor had one card per character.
+      const chips = document.querySelector('.story-characters .character-chip[data-character]');
+      let art;
+      if (chips) {
+        const chip = row && await waitFor(() => { const b = chipOf(row.id); return b && !b.disabled ? b : null; }, row ? 20000 : 0);
+        if (chip) {
+          chip.click();
+          const shown = await waitFor(() => { const b = chipOf(row.id); return b && (b.getAttribute('aria-pressed') === 'true' || b.classList.contains('active')); }, 5000, 100);
+          if (shown) { await sleep(150); art = () => document.querySelector('article.story-character-edit'); }
+        }
+      } else if (cardOf(c.name)) {
+        art = () => cardOf(c.name);
+        if (!art().classList.contains('expanded')) { art().querySelector('.story-character-toggle').click(); await sleep(400); }
       }
-      if (!art) { skip.push(c.name + ': not in Characters yet (press Fill first)'); continue; }
-      if (art.querySelector('.story-character-avatar img')) { ok.push(c.name + ': already has a portrait'); continue; }
-      if (!art.classList.contains('expanded')) { art.querySelector('.story-character-toggle').click(); await sleep(400); }
-      const input = await waitFor(() => art.querySelector('.story-character-profile input[type=file]'), 4000);
+      if (!art) { skip.push(c.name + ': not in Cast yet (press Auto-Fill first)'); continue; }
+      const q = sel => { const a = art(); return a && a.querySelector(sel); };
+      if (!chips && q('.story-character-avatar img')) { ok.push(c.name + ': already has a portrait'); continue; }
+      const input = await waitFor(() => { const i = q('.story-character-profile input[type=file]'); return i && !i.disabled ? i : null; }, 4000);
       if (!input) { skip.push(c.name + ': portrait box not found'); continue; }
       busy = 'Uploading portrait: ' + c.name; render();
       feedInput(input, [toFile(img)]);
-      const done = await waitFor(() => art.querySelector('.story-character-avatar img') || art.querySelector('.story-character-profile .error-text'), 90000, 500);
-      const err = art.querySelector('.story-character-profile .error-text');
-      if (err) skip.push(c.name + ': ' + err.textContent.trim());
-      else if (done) ok.push(c.name + ' ← ' + img.name);
-      else skip.push(c.name + ': upload did not finish in 90 seconds');
+      await sleep(300); // lets an error from an earlier try clear first
+      const placed = () => chips ? !!(cast().find(x => x.id === row.id) || {}).portrait : !!q('.story-character-avatar img');
+      const done = await waitFor(() => placed() || q('.story-character-profile .error-text'), 90000, 300);
+      const err = q('.story-character-profile .error-text');
+      if (placed()) ok.push(c.name + ' ← ' + img.name);
+      else if (err) skip.push(c.name + ': ' + err.textContent.trim());
+      else if (!done) skip.push(c.name + ': upload did not finish in 90 seconds');
     }
     if (noImg.length) skip.push('No portrait image in the archive for: ' + noImg.join(', '));
-    busy = null;
-    result({ ok, skip, saveHint: true });
+    return report({ ok, skip, saveHint: true });
   }
 
   async function uploadScenes() {
     const rows = sceneImages();
-    if (!rows.length) return result({ ok: [], skip: ['No images in the archive.'] });
-    const input = document.querySelector('section.scene-image-editor input[type=file][multiple]:not([webkitdirectory])');
-    if (!input) return result({ ok: [], skip: ['Open the Images step, then press this again.'] });
+    if (!rows.length) return report({ ok: [], skip: ['No images in the archive.'] });
+    const SEL = 'section.scene-image-editor';
+    if (!document.querySelector(SEL)) await goStep('systems');
+    const input = await waitFor(() => document.querySelector(SEL + ' input[type=file][multiple]:not([webkitdirectory])'), 4000, 100);
+    if (!input) return report({ ok: [], skip: [NO_EDITOR] });
+    if (locked()) return report({ ok: [], skip: [LOCKED] });
+    const count = () => { const p = propsAbove(document.querySelector(SEL), p => Array.isArray(p.images) && typeof p.onChange === 'function'); return p ? p.images.length : null; };
+    const before = count();
     busy = 'Uploading ' + rows.length + ' scene images'; render();
     feedInput(input, rows.map(toFile));
-    await waitFor(() => !document.querySelector('section.scene-image-editor[aria-busy=true]'), 15 * 60000, 1000);
-    busy = null;
-    result({ ok: [rows.length + ' scene images sent. WAKU sorts them by file name (Name_Situation, bg_Place). Check the table for anything Unassigned.'], skip: [], saveHint: true });
+    await sleep(500);
+    await waitFor(() => !document.querySelector(SEL + '[aria-busy=true]'), 15 * 60000, 1000);
+    await sleep(300);
+    const after = count(), err = document.querySelector(SEL + ' .error-text');
+    const skip = err ? ['WAKU says: ' + err.textContent.trim()] : [];
+    const hint = 'WAKU sorts them by file name (Name_Situation, bg_Place). Check the table for anything Unassigned.';
+    if (before == null || after == null) return report({ ok: [rows.length + ' scene images sent. ' + hint], skip, saveHint: true });
+    const n = after - before;
+    if (n < rows.length) skip.push((rows.length - n) + ' of ' + rows.length + ' scene images did not go in');
+    return report({ ok: n > 0 ? [n + ' of ' + rows.length + ' scene images added, ' + after + ' in the story. ' + hint] : [], skip, saveHint: n > 0 });
   }
 
   async function uploadCover() {
     const rows = coverImages();
-    if (!rows.length) return result({ ok: [], skip: ['No cover images in the archive (files named cover….webp).'] });
-    const input = document.querySelector('section.key-visual-editor input[type=file][multiple]');
-    if (!input) return result({ ok: [], skip: ['Open the first step of the editor (title, summary, cover), then press this again.'] });
+    if (!rows.length) return report({ ok: [], skip: ['No cover images in the archive (files named cover….webp).'] });
+    const SEL = '.editor-form section.key-visual-editor';
+    const find = () => document.querySelector(SEL + ' input[type=file][multiple]') || document.querySelector('section.key-visual-editor input[type=file][multiple]');
+    if (!find()) await goStep('cover');
+    const input = await waitFor(find, 4000, 100);
+    if (!input) return report({ ok: [], skip: [NO_EDITOR] });
+    if (locked()) return report({ ok: [], skip: [LOCKED] });
+    const sec = input.closest('section.key-visual-editor');
     busy = 'Uploading cover images'; render();
     feedInput(input, rows.slice(0, 13).map(toFile));
     await sleep(1500);
     await waitFor(() => !input.disabled, 5 * 60000, 1000);
-    busy = null;
-    result({ ok: [Math.min(rows.length, 13) + ' cover image(s) sent; the first is the main cover.'], skip: rows.length > 13 ? ['Only 13 cover images fit'] : [], saveHint: true });
+    await sleep(300);
+    const err = sec.querySelector('.error-text'), skip = rows.length > 13 ? ['Only 13 cover images fit'] : [];
+    if (err) skip.push('WAKU says: ' + err.textContent.trim());
+    return report({ ok: err ? [] : [Math.min(rows.length, 13) + ' cover image(s) sent; the first is the main cover.'], skip, saveHint: !err });
   }
 
   function result(r) {
@@ -490,8 +591,9 @@
     if (!data) return [];
     const out = [], f = data.fields;
     if (!f.title) out.push('No Title'); else if (len(f.title) > L.title) out.push('Title ' + len(f.title) + '/50');
-    if (f.summary && len(f.summary) > L.summary) out.push('Summary ' + len(f.summary) + '/50');
+    if (f.summary && len(f.summary) > L.summary) out.push('Summary ' + len(f.summary) + '/' + L.summary);
     if (f.prompt && len(f.prompt) > L.prompt) out.push('Prompt ' + len(f.prompt) + '/12000');
+    if (f.direction && len(f.direction) > L.direction) out.push('Direction ' + len(f.direction) + '/' + L.direction);
     data.starts.forEach((s, i) => { if (s && s.prologue && len(s.prologue) > L.openingHtml) out.push('Start ' + (i + 1) + ' prologue over 10000'); });
     data.characters.forEach(c => { if (len(c.roleSummary) > 500) out.push(c.name + ': Role and Summary ' + len(c.roleSummary) + '/500'); });
     const noP = data.characters.filter(c => !pickPortrait(c)).map(c => c.name);
@@ -557,7 +659,7 @@
     window.addEventListener('mouseup', () => { if (!drag) return; drag = null; const r = host.getBoundingClientRect(); setState({ pos: { x: Math.round(r.left), y: Math.round(r.top) } }); });
     window.addEventListener('resize', clampPos);
     window.visualViewport?.addEventListener('resize', clampPos);
-    setInterval(() => { const r = !!editor(); if (r !== lastReady) { lastReady = r; render(); } }, 1000);
+    setInterval(() => { const r = editorReady(); if (r !== lastReady) { lastReady = r; render(); } }, 1000);
     render();
   }
   let lastReady = null;
@@ -567,7 +669,7 @@
     const st = getState(), d = data;
     const logs = (st.log || []).slice(-80).reverse();
     if (st.min) { root.innerHTML = STYLE + `<div class="pill h"><b>Portkey · WAKU</b><span class="muted">${d ? esc(d.fields.title || '') : 'no story'}</span><button class="icon" data-a="min">▢</button></div>`; clampPos(); requestAnimationFrame(clampPos); return; }
-    const ready = !!editor();
+    const ready = editorReady();
     const probs = problems();
     const dis = !d || busy ? 'disabled' : '';
     root.innerHTML = STYLE + `
@@ -583,16 +685,16 @@
     <section>
       <div class="sh"><span class="num">2</span>Fill the editor</div>
       ${!onEditorPage() ? `<div class="hint">Open your story's editor on WAKU (or create a new story).</div>` :
-        ready ? `<div class="okline">✓ Editor ready</div>` : `<div class="hint">Open the <b>Story Settings</b> step and select <b>Start 1</b> in Opening Setup.</div>`}
+        ready ? `<div class="okline">✓ Editor ready</div>` : `<div class="hint">Open <b>Craft a Story</b> (or Edit on a story) and wait for the editor to load.</div>`}
       <button class="pri big" data-a="fill" ${dis || (!ready ? 'disabled' : '')}>Fill everything</button>
       <div class="muted small">Title, summary, rating, hashtags, introduction, prompt, examples, keyword notes, characters, starts, stats and commands, in one go. Fields over WAKU's limits are left out and listed.</div>
     </section>
     <section>
       <div class="sh"><span class="num">3</span>Upload images</div>
       <div class="grid">
-        <button class="part" data-a="portraits" ${dis}><b>Portraits</b><span class="muted">Story Settings → Characters</span></button>
-        <button class="part" data-a="scenes" ${dis}><b>Scene images</b><span class="muted">Images step · ${d ? sceneImages().length : 0}</span></button>
-        <button class="part" data-a="cover" ${dis}><b>Cover</b><span class="muted">First step · ${d ? coverImages().length : 0}</span></button>
+        <button class="part" data-a="portraits" ${dis}><b>Portraits</b><span class="muted">Cast step</span></button>
+        <button class="part" data-a="scenes" ${dis}><b>Scene images</b><span class="muted">Systems → Scene Images · ${d ? sceneImages().length : 0}</span></button>
+        <button class="part" data-a="cover" ${dis}><b>Cover</b><span class="muted">Cover step · ${d ? coverImages().length : 0}</span></button>
       </div>
       <div class="muted small">Open the step on WAKU first. After portraits, set 1:1 scenes if needed (the archive's values are already set).</div>
     </section>
@@ -698,9 +800,9 @@ button{font:inherit;border:0;border-radius:8px;padding:7px 10px;cursor:pointer;c
 
   // Hook for Canon Events Story Porter (its side panel / floating panel).
   window.WAKU_ENGINE = {
-    loadFiles, setData, fillAll, fillSection, detectStep: detectEditorStep, uploadPortraits, uploadScenes, uploadCover, editorReady: () => !!editor(),
-    getData: () => data, openPanel: mount, onEditorPage, fromCanon, downloadTemplate, scan,
-    getEditorStory: async () => { const ed = editor(); return ed ? ed.story : null; },
+    loadFiles, setData, fillAll, fillSection, detectStep: detectEditorStep, uploadPortraits, uploadScenes, uploadCover, editorReady,
+    getData: () => data, imageCount: () => images.length, openPanel: mount, onEditorPage, fromCanon, downloadTemplate, scan,
+    getEditorStory: () => withEditor(async ed => ed ? (locked() ? ed.story : readStory(ed)) : null),
   };
 
   (async () => {

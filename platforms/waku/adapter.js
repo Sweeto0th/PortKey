@@ -1,4 +1,4 @@
-// Canon Events Story Porter — Unified WAKU Platform Adapter (playwaku.app, v1.11.0)
+// Canon Events Story Porter — Unified WAKU Platform Adapter (playwaku.app, v1.11.1)
 // Connects the native WAKU state engine (window.WAKU_ENGINE) to the unified Canon Events
 // Side Panel & Floating Pill. Supports both universal Canon JSON/ZIP and native WAKU .md/.zip archives.
 (() => {
@@ -20,9 +20,14 @@
   ];
 
   const STEP_LABELS = {
-    cover: "Cover / Intro",
+    cover: "Cover",
+    characters: "Cast",
+    prompt: "Story",
+    starts: "Prologue",
+    systems: "Systems",
+    basic: "Publish",
     scenes: "Scene Images",
-    story: "Story Settings",
+    story: "Story",
     editor: "WAKU Editor"
   };
 
@@ -36,6 +41,11 @@
       }
       // Preserve persisted WAKU IndexedDB data after page reload (F5) instead of overwriting it with the summary card
       if (pkg?.sourceStudio === "WAKU Archive" && W.getData?.()) {
+        // The engine keeps only the last archive loaded; never fill one story with the text of another.
+        const have = String(W.getData().fields?.title || "").trim(), want = String(pkg.profile?.storyName || "").trim();
+        if (have && want && want !== "WAKU Story" && have.slice(0, 30) !== want.slice(0, 30)) {
+          return { ok: false, error: `The WAKU engine holds "${have}", not "${want}". Drop the archive of "${want}" again, then retry.` };
+        }
         return { ok: true };
       }
       if (pkg && typeof W.fromCanon === "function" && typeof W.setData === "function") {
@@ -133,7 +143,7 @@
 
     detectStep() {
       const s = W?.detectStep?.();
-      return STEP_LABELS[s] || (W?.editorReady?.() ? "Story Settings" : "WAKU Editor");
+      return STEP_LABELS[s] || "WAKU Editor";
     },
 
     stop() {
@@ -152,30 +162,32 @@
       let target = stepKey;
       if (!target || target === "current") {
         const detected = W.detectStep?.() || "story";
-        target = detected === "cover" || detected === "scenes" ? detected : "story";
+        target = STEP_LABELS[detected] && detected !== "editor" ? detected : "story";
       }
+      const upload = async (step, message, run) => {
+        onProgress({ step, pct: 60, message });
+        const res = (await run()) || { ok: [], skip: ["No answer from the WAKU engine."] };
+        res.ok.forEach((m) => onProgress({ step, message: `✓ ${m}` }));
+        res.skip.forEach((m) => onProgress({ step, message: `⚠️ ${m}` }));
+        if (!res.ok.length) return { ok: false, filled: 0, error: res.skip[0] || "Nothing was uploaded." };
+        return { ok: true, filled: res.ok.length, warnings: [] };
+      };
 
       if (target === "cover") {
-        onProgress({ step: "cover", pct: 60, message: "Uploading Cover image to WAKU..." });
-        await W.uploadCover?.();
-        return { ok: true, filled: 1, warnings: [] };
+        return upload("cover", "Uploading Cover image to WAKU...", () => W.uploadCover());
       }
       if (target === "portraits") {
-        onProgress({ step: "portraits", pct: 60, message: "Uploading Portraits to WAKU..." });
-        await W.uploadPortraits?.();
-        return { ok: true, filled: 1, warnings: [] };
+        return upload("portraits", "Uploading Portraits to WAKU...", () => W.uploadPortraits());
       }
       if (target === "scenes") {
-        onProgress({ step: "scenes", pct: 60, message: "Uploading Scene images to WAKU..." });
-        await W.uploadScenes?.();
-        return { ok: true, filled: 1, warnings: [] };
+        return upload("scenes", "Uploading Scene images to WAKU...", () => W.uploadScenes());
       }
       if (target === "story") {
         return this.fillAll(pkg, opts, onProgress);
       }
       if (typeof W.fillSection === "function") {
         if (!W.editorReady?.()) {
-          return { ok: false, error: "Open WAKU's Story Settings step (Start 1 selected), then retry this step." };
+          return { ok: false, error: "Open Craft a Story on WAKU (or Edit on a story), wait for the editor to load, then retry this step." };
         }
         onProgress({ step: target, pct: 55, message: `Filling WAKU section: ${target}...` });
         const res = await W.fillSection(target);
@@ -206,11 +218,12 @@
       if (!W.editorReady?.()) {
         return {
           ok: false,
-          error: "Open WAKU's Story Settings step (Start 1 selected), then click Auto-Fill All."
+          error: "Open Craft a Story on WAKU (or Edit on a story), wait for the editor to load, then click Auto-Fill All."
         };
       }
       onProgress({ step: "fill", pct: 55, message: "Filling WAKU story state in one pass..." });
-      await W.fillAll();
+      const filled = await W.fillAll();
+      if (!filled?.ok?.length) return { ok: false, error: filled?.skip?.[0] || "Nothing was filled." };
 
       // Surface WAKU's own filled/skipped report inside the Canon Events Activity Log
       const warnings = [];
@@ -247,7 +260,7 @@
       onProgress({ step: "extract", pct: 35, message: "Reading WAKU editor story..." });
       const story = await W.getEditorStory();
       if (!story) {
-        return { ok: false, error: "Open WAKU's Story Settings editor first to extract the story." };
+        return { ok: false, error: "Open the story in the WAKU editor first, then extract it." };
       }
       const pkg = mapEditorStoryToCanon(story);
       onProgress({ step: "done", pct: 100, message: `✅ Extracted "${pkg.profile.storyName || "WAKU Story"}" from WAKU.` });

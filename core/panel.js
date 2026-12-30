@@ -1,4 +1,4 @@
-// Canon Events Story Porter — Premium Floating Shadow DOM Panel (v1.11.0, English)
+// Canon Events Story Porter — Premium Floating Shadow DOM Panel (v1.11.1, English)
 // Obsidian Arcane Glass UI, larger legible pill, no-brainer UX, full Side Panel RPC sync.
 (() => {
   "use strict";
@@ -122,7 +122,7 @@
     const ep = extracted?.pkg || null;
     return {
       ok: true,
-      version: CP.VERSION || "1.11.0",
+      version: CP.VERSION || "1.11.1",
       platform: { id: plat.id, name: plat.name, badge: plat.badge, color: plat.color },
       url: location.href,
       activeStep: adapter?.detectStep ? adapter.detectStep() : "unknown",
@@ -154,7 +154,7 @@
         charactersCount: (pkg.characters || []).length,
         slashCount: (pkg.slashCommands || []).length,
         tagsCount: (pkg.publish?.hashtags || []).length,
-        imagesCount: mediaCountByStory[pkg.storyId] || pkg.media?.length || 0,
+        imagesCount: (plat.id === "waku" && pkg.sourceStudio === "WAKU Archive" && window.WAKU_ENGINE?.imageCount?.()) || mediaCountByStory[pkg.storyId] || pkg.media?.length || 0,
         coverUrl: coverDataUrlByStory[pkg.storyId] || "",
         master: pkg.master ? { platform: pkg.master.platform, report: pkg.master.report || [] } : null,
         optimization: optPreview ? { notes: optPreview.notes || [], warnings: optPreview.warnings || [] } : null
@@ -252,7 +252,9 @@
     pushSnapshot();
   }
 
-  async function handleFiles(fileList) {
+  async function handleFiles(input) {
+    // Copied at once: a FileList is live, and the file box is emptied right after this call, before the first read ends.
+    const fileList = Array.from(input || []);
     if (!fileList || !fileList.length) return { ok: false, error: "No files provided." };
     try {
       log(`Reading ${fileList.length} file(s)...`);
@@ -859,7 +861,7 @@
     return `
       <div class="tools-crest" style="${crestStyle}">
         <b>Portkey</b>
-        <span>Unified Multi-Platform Engine &bull; v${esc(CP.VERSION || "1.11.0")}</span>
+        <span>Unified Multi-Platform Engine &bull; v${esc(CP.VERSION || "1.11.1")}</span>
       </div>
       <div class="card">
         <div class="ai-hdr">
@@ -945,7 +947,7 @@
       <div class="panel">
         <div class="hdr" data-drag="1" style="${heroStyle}">
           ${logoImg}
-          <div class="htxt"><div class="htitle"><b>Portkey</b><span class="ver">v${esc(CP.VERSION || "1.11.0")}</span></div><span>Story Porter &bull; ${esc(plat.name)}</span></div>
+          <div class="htxt"><div class="htitle"><b>Portkey</b><span class="ver">v${esc(CP.VERSION || "1.11.1")}</span></div><span>Story Porter &bull; ${esc(plat.name)}</span></div>
           <span class="pbadge" style="border-color:${plat.color}">${esc(plat.badge)}</span>
           <button class="icon" data-a="open-sp" title="Dock in Side Panel">◧</button>
           <button class="icon" data-a="min" title="Minimize">–</button>

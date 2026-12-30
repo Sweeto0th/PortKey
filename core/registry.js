@@ -3,7 +3,7 @@
   "use strict";
   const CP = (window.CanonPorter = window.CanonPorter || {});
   CP.PANEL_ID = "canon-porter-host";
-  CP.VERSION = "1.11.0";
+  CP.VERSION = "1.11.1";
 
   const PLATFORMS = [
     {

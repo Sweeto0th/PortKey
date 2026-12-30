@@ -84,7 +84,7 @@
     let c = null;
     for (const s of mdSections(md)) {
       if (s.level === 2) {
-        c = { name: clean(s.heading), roleSummary: null, introduction: null, oneOnOne: null, portrait: null };
+        c = { name: clean(s.heading), roleSummary: null, introduction: null, core: null, oneOnOne: null, portrait: null };
         const t = s.text.join('\n');
         const a = /1\s*:\s*1[^:\n]*:\s*\**\s*(never|once|sometimes|often)/i.exec(t); if (a) c.oneOnOne = a[1][0].toUpperCase() + a[1].slice(1).toLowerCase();
         const p = /portrait\s*:\s*`?([^`\n]+)`?/i.exec(t); if (p) c.portrait = p[1].trim();
@@ -92,6 +92,7 @@
       } else if (c && s.level === 3 && s.fences.length) {
         const h = norm(s.heading);
         if (h.startsWith('role')) c.roleSummary = s.fences[0];
+        else if (h.startsWith('character core') || h === 'core') c.core = s.fences[0];
         else if (h.startsWith('intro')) c.introduction = s.fences[0];
       }
     }

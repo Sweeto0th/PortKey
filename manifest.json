@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Portkey",
-  "version": "1.11.0",
+  "version": "1.11.1",
   "description": "Portkey — Bidirectional multi-platform story porter (Extract & Import JSON/ZIP + images) with per-platform optimization for OOC.ai, KAGESEKAI, ISEKAI ZERO, WAKU & EKA. Never publishes.",
   "permissions": [
     "activeTab",

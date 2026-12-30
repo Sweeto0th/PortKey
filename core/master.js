@@ -64,7 +64,7 @@
     "direction": "direction", "player name": "playerName", "player role": "playerRole",
   };
   const START_FIELDS = { "prologue": "prologue", "first message": "prologue", "opening context": "context", "opening scene": "context", "opening prompt": "context", "starting context": "context", "play guide": "guide", "replies": "replies", "suggested replies": "replies", "response suggestions": "replies" };
-  const CHAR_FIELDS = { "card summary": "card", "description summary": "card", "public description": "public", "description": "public", "introduction": "public", "ai description": "ai", "prompt description": "ai", "short ai description": "short", "role and summary": "short", "example dialogues": "examples", "examples": "examples" };
+  const CHAR_FIELDS = { "card summary": "card", "description summary": "card", "public description": "public", "description": "public", "introduction": "public", "ai description": "ai", "prompt description": "ai", "short ai description": "short", "character core": "core", "core": "core", "role and summary": "short", "example dialogues": "examples", "examples": "examples" };
 
   // One layer (core, or one platforms/<id> folder) → { scalars, starts, chars, notes, commands, stats, examples }
   function parseLayer(files, where) {
@@ -154,7 +154,7 @@
     // core order first, then characters that exist only in an override layer
     for (const name of names) {
       const c = { name, src: {} };
-      for (const k of ["card", "public", "ai", "short", "examples"]) {
+      for (const k of ["card", "public", "ai", "short", "core", "examples"]) {
         const L = order.find((l) => l.chars.some((x) => key(x.name) === key(name) && x.f[k] != null));
         if (L) { c[k] = L.chars.find((x) => key(x.name) === key(name)).f[k]; c.src[k] = L.where; }
       }
@@ -242,7 +242,7 @@
   const LIM = {
     ooc: { title: 50, hook: 50, description: 2000, prompt: 12000, starts: 3, startName: 25, prologue: 2000, context: 2000, guide: 1000, replies: 3, reply: 400, notes: 20, note: 800, keys: 5, commands: 20, cmdName: 20, cmdDesc: 60, cmdBody: 800, tags: 10, imgMB: 2, grid: 80, images: 1600 },
     eka: { title: 50, hook: 50, description: 4000, prompt: 12000, starts: 10, startName: 25, prologue: 2000, context: 2000, guide: 1000, replies: 3, reply: 400, notes: 20, note: 800, keys: 5, key: 20, commands: 20, cmdName: 20, cmdDesc: 60, cmdBody: 800, tags: 15, tag: 20, grid: 80, images: 1600, imgName: 30, imgDesc: 100 },
-    waku: { title: 50, hook: 50, description: 10000, prompt: 12000, starts: 3, startName: 60, prologue: 2000, prologueHtml: 10000, context: 1000, guide: 1000, replies: 3, reply: 200, notes: 20, note: 1000, keys: 5, key: 30, commands: 20, cmdName: 24, cmdDesc: 120, cmdBody: 2000, tags: 10, tag: 20, charName: 40, charShort: 500, charIntro: 1000, charIntroHtml: 10000, stats: 7, statName: 20, statRule: 1000, examples: 3, example: 500, covers: 13 },
+    waku: { title: 50, hook: 100, description: null, direction: 6000, charCore: 500, prompt: 12000, starts: 3, startName: 60, prologue: 2000, prologueHtml: 10000, context: 1000, guide: 1000, replies: 3, reply: 200, notes: 20, note: 1000, keys: 5, key: 30, commands: 20, cmdName: 24, cmdDesc: 120, cmdBody: 2000, tags: 10, tag: 20, charName: 40, charShort: 500, charIntro: 1000, charIntroHtml: 10000, stats: 7, statName: 20, statRule: 1000, examples: 3, example: 500, covers: 13 },
     kagesekai: { hookWords: 20, cardWords: 30, outputReminderChars: 400 },
   };
   LIM.isekaizero = LIM.kagesekai;
@@ -298,7 +298,8 @@
     });
     else if (p === "waku") R.chars.forEach((c) => {
       add(c.name + ": name", c.name, L.charName);
-      add(c.name + ": short AI description", c.short, L.charShort, { source: c.src.short, required: true, note: "WAKU Role and Summary" });
+      add(c.name + ": short AI description", c.short, L.charShort, { source: c.src.short, required: true, note: "WAKU Profile & personality, which players can read" });
+      if (c.core) add(c.name + ": character core", c.core, L.charCore, { source: c.src.core, note: "hidden from players" });
       add(c.name + ": introduction", c.public, isHtml(c.public) ? L.charIntroHtml : L.charIntro, { source: c.src.public });
     });
     const notes = noteList(R);
@@ -332,7 +333,11 @@
     if (L.tags && tags.length > L.tags) info("Tags", "over", tags.length + " tags, max " + L.tags + "; the rest are left out");
     if (L.tag) tags.filter((t) => cp(t) > L.tag).forEach((t) => info("Tag " + t, "over", "over " + L.tag + " characters"));
     if (p === "eka" && P.genre && tags.some((t) => lower(t) === lower(P.genre))) info("Tags", "over", "a tag equal to the genre (" + P.genre + ") is refused by EKA");
-    if (p === "waku" && /mature|nsfw|m17|18/i.test(P.rating || "") && P.genre && lower(P.genre) !== "nsfw") info("Genre", "note", "WAKU files a Mature story under the NSFW genre, so \"" + P.genre + "\" is not used.");
+    if (p === "waku") {
+      if (!P.genre || lower(P.genre) === "nsfw") info("Genre", "manual", P.genre ? "WAKU no longer accepts NSFW as a genre; put the real one in publish.waku.genre or pick it on the Publish step" : "pick one on the Publish step");
+      if (lower(P.genre) === "fan-fiction") info("Original work", "manual", "fan fiction needs the original work and its consent box, on the Publish step");
+      if (R.direction) add("Direction", R.direction, L.direction, { source: S.direction });
+    }
     if (p === "ooc") info("Genre", "manual", "pick " + (P.genre || "the genre") + " on the Publish step");
     info("Visibility", "manual", "never set by the extension");
 
@@ -437,13 +442,13 @@
       about: R.description || null,
       characters: R.chars.filter((c) => c.short || c.public).map((c) => {
         const pr = images.plan.find((r) => r.portraitOf && lower(r.portraitOf) === lower(c.folder));
-        return { name: c.name, roleSummary: c.short || null, introduction: c.public || null, oneOnOne: c.oneOnOne || null, portrait: pr ? pr.filename : null };
+        return { name: c.name, roleSummary: c.short || null, introduction: c.public || null, core: c.core || null, oneOnOne: c.oneOnOne || null, portrait: pr ? pr.filename : null };
       }),
     };
     if (R.direction) d.fields.direction = R.direction;
     if (R.starts[0]) { if (R.playerName) d.starts[0]["player character name"] = R.playerName; if (R.playerRole) d.starts[0]["player role"] = R.playerRole; }
     const rows = [];
-    for (const r of images.plan) { const b = await r.entry.blob(); rows.push({ name: r.filename, blob: b, type: b.type || "image/webp" }); }
+    for (const r of images.plan) { const b = await r.entry.blob(); rows.push({ name: r.filename, blob: b, type: b.type || (/\.png$/i.test(r.filename) ? "image/png" : /\.jpe?g$/i.test(r.filename) ? "image/jpeg" : "image/webp") }); }
     return { d, rows };
   }
 

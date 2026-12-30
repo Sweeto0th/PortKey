@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.11.0-8b5cf6?style=flat-square" alt="Version 1.11.0" />
+  <img src="https://img.shields.io/badge/version-1.11.1-8b5cf6?style=flat-square" alt="Version 1.11.1" />
   <img src="https://img.shields.io/badge/Manifest-V3-34d399?style=flat-square" alt="Manifest V3" />
   <a href="https://discord.gg/ZgPkJuaQY">
     <img src="https://img.shields.io/badge/Discord-Join%20Community-5865F2?style=flat-square&logo=discord&logoColor=white" alt="Discord" />

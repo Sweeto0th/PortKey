@@ -1,4 +1,4 @@
-// Canon Events Story Porter — Chrome Side Panel Controller (English, v1.11.0)
+// Canon Events Story Porter — Chrome Side Panel Controller (English, v1.11.1)
 (() => {
   let activeTabId = null;
   let snap = null;
@@ -165,7 +165,7 @@
     }
 
     const p = snap.platform || { name: "Platform", id: "generic" };
-    const ver = snap.version ? `v${snap.version}` : "v1.11.0";
+    const ver = snap.version ? `v${snap.version}` : "v1.11.1";
     $("hdr-ver").textContent = ver;
     $("tools-ver").textContent = `Unified Multi-Platform Engine · ${ver}`;
     $("conn-label").textContent = `${p.name} · Connected`;
